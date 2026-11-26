@@ -1,0 +1,169 @@
+import React from 'react';
+import { 
+  Zap, 
+  ShieldCheck, 
+  Infinity as InfinityIcon, 
+  Smartphone, 
+  Lock, 
+  Cpu, 
+  HelpCircle 
+} from 'lucide-react';
+
+export function SeoContent() {
+  return (
+    <section 
+      aria-label="About BeamDrop P2P File and Text Transfer" 
+      className="mt-8 pt-8 border-t border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-neutral-300 space-y-10"
+    >
+      {/* Intro Header */}
+      <div className="text-center space-y-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-200/80 dark:border-violet-500/20">
+          <Zap className="w-3 h-3" />
+          <span>Zero-Server Architecture</span>
+        </div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Instant P2P File &amp; Text Sharing Online (No Uploads, Zero Lag)
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-400 max-w-xl mx-auto leading-relaxed">
+          BeamDrop establishes an encrypted, direct WebRTC data channel between browsers. 
+          Transfer files, photos, videos, clipboard text, and code snippets at local network speeds with zero cloud uploads.
+        </p>
+      </div>
+
+      {/* How it works */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-violet-500" />
+          How BeamDrop Works
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-2">
+            <div className="w-7 h-7 rounded-xl bg-violet-100 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center font-bold text-xs">
+              1
+            </div>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Pair Instantly</h3>
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+              Open BeamDrop on any two devices. Share your unique 6-letter room code or scan the QR code to pair browsers in seconds.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-2">
+            <div className="w-7 h-7 rounded-xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
+              2
+            </div>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Direct P2P Link</h3>
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+              WebRTC negotiates an end-to-end encrypted direct data pipe. No cloud storage intermediary ever touches your traffic.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-2">
+            <div className="w-7 h-7 rounded-xl bg-cyan-100 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold text-xs">
+              3
+            </div>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Stream &amp; Sync</h3>
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+              Files stream chunk-by-chunk straight into memory or download. Clipboard text, links, and code sync with zero lag.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Why Choose Direct P2P */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-500" />
+          Why Direct P2P Over Cloud Storage?
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex-shrink-0">
+              <Zap className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1">Zero Upload Lag</h3>
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+                Traditional cloud tools make you upload 100% of the file before your friend can start downloading. BeamDrop streams chunks immediately as they are read.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex-shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1">Total Privacy by Design</h3>
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+                Your data stays strictly between peer devices. We do not store, scan, log, or inspect your files, documents, or clipboard contents.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0">
+              <InfinityIcon className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1">No File Size Limits</h3>
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+                Transfer gigabytes of RAW photos, 4K videos, database backups, or ZIP archives without paying for storage plans or hitting arbitrary file caps.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex-shrink-0">
+              <Smartphone className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1">Universal Cross-Platform</h3>
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
+                Works seamlessly between iOS, Android, macOS, Windows, and Linux. No apps or drivers required—just open your favorite web browser.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* SEO FAQ Section */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+          <HelpCircle className="w-4 h-4 text-cyan-500" />
+          Frequently Asked Questions
+        </h2>
+        <div className="space-y-2.5">
+          <details className="group rounded-xl bg-white/60 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] p-3 text-xs">
+            <summary className="font-semibold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
+              <span>Are my files stored on your servers?</span>
+              <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <p className="mt-2 text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed">
+              No. BeamDrop uses WebRTC (Web Real-Time Communication) to pipe files directly from sender to receiver. The signaling server is only used to exchange connection metadata to initiate the connection; the actual payload never touches our servers.
+            </p>
+          </details>
+
+          <details className="group rounded-xl bg-white/60 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] p-3 text-xs">
+            <summary className="font-semibold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
+              <span>Do devices need to be on the same Wi-Fi network?</span>
+              <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <p className="mt-2 text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed">
+              No. While sharing over the same local Wi-Fi router yields the fastest speeds, BeamDrop pairs peers across different Wi-Fi networks, mobile data (5G/4G), or separate continents.
+            </p>
+          </details>
+
+          <details className="group rounded-xl bg-white/60 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] p-3 text-xs">
+            <summary className="font-semibold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
+              <span>Can I share clipboard text and code snippets?</span>
+              <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <p className="mt-2 text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed">
+              Yes! Switch to the <strong>Text &amp; Clipboard</strong> tab to quickly pass URLs, verification codes, notes, or long code blocks between your phone and laptop without sending messages to yourself on third-party chat apps.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}

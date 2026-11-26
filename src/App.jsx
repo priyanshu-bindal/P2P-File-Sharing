@@ -5,6 +5,7 @@ import { DropZone } from './components/DropZone';
 import { TransferList } from './components/TransferList';
 import { TextShare } from './components/TextShare';
 import { AnimatedThemeToggler } from './components/AnimatedThemeToggler';
+import { SeoContent } from './components/SeoContent';
 import { 
   AlertTriangle, 
   X, 
@@ -166,9 +167,9 @@ export default function App() {
               <BeamDropLogo className="w-8 h-8 sm:w-8.5 sm:h-8.5" />
             </div>
             <div>
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-violet-600 dark:group-hover:text-violet-200 transition-colors">
+              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-violet-600 dark:group-hover:text-violet-200 transition-colors block">
                 BeamDrop
-              </h1>
+              </span>
               <p className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium leading-none hidden sm:block">
                 P2P Direct Transfer
               </p>
@@ -347,6 +348,9 @@ export default function App() {
             />
           </div>
         )}
+
+        {/* 4. SEO & About Section (Below the Fold) */}
+        <SeoContent />
       </main>
 
       {/* Footer */}
