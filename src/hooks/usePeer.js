@@ -318,20 +318,20 @@ export function usePeer() {
     (codeToConnect) => {
       const sanitized = sanitizeCode(codeToConnect);
       if (!sanitized) {
-        setError('Please enter a valid 6-character code.');
+        setError('Enter a valid 6-letter code.');
         return;
       }
       if (sanitized === myCodeRef.current) {
-        setError('You cannot connect to your own code. Share this code with another device!');
+        setError("Can't connect to your own code.");
         return;
       }
       const existing = connectionsRef.current.get(sanitized);
       if (existing && existing.open) {
-        setError(`Device "${sanitized}" is already connected.`);
+        setError(`Already connected to ${sanitized}.`);
         return;
       }
       if (!peerRef.current || !isReadyRef.current) {
-        setError('P2P connection is still initializing. Please wait a moment.');
+        setError('Still connecting — try again in a second.');
         return;
       }
 
@@ -350,7 +350,7 @@ export function usePeer() {
         const timer = setTimeout(() => {
           const c = connectionsRef.current.get(sanitized);
           if (!c || !c.open) {
-            setError(`Connection timed out for device "${sanitized}". Ensure it is online with BeamDrop open.`);
+            setError(`Connection to ${sanitized} timed out — please try again.`);
             syncConnectedPeers();
           }
         }, 15000);
@@ -359,7 +359,7 @@ export function usePeer() {
         conn.on('error', () => clearTimeout(timer));
       } catch (connectErr) {
         console.error('Failed to initiate connection:', connectErr);
-        setError(`Failed to connect to device "${sanitized}".`);
+        setError(`Couldn't connect to ${sanitized}.`);
       }
     },
     [setupConnection, syncConnectedPeers]
@@ -618,7 +618,7 @@ export function usePeer() {
     (files) => {
       const activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open);
       if (activeConns.length === 0) {
-        setError('Cannot send files: no peers are currently connected.');
+        setError('Connect to a device first.');
         return;
       }
 
@@ -721,7 +721,7 @@ export function usePeer() {
         }
 
         if (err.type === 'peer-unavailable') {
-          setError('Target device not found. Ensure the code is correct and the other device is online with BeamDrop open.');
+          setError('Device not found — check the code & try again.');
         } else {
           setError(err.message || 'P2P network error occurred.');
         }
@@ -810,7 +810,7 @@ export function usePeer() {
       if (!text || !text.trim()) return false;
       const activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open);
       if (activeConns.length === 0) {
-        setError('Cannot send text: no peers are currently connected.');
+        setError('Connect to a device first.');
         return false;
       }
 

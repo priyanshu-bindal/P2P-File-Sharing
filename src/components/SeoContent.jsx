@@ -17,7 +17,7 @@ export function SeoContent() {
     >
       {/* Intro Header */}
       <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-100/80 dark:bg-violet-500/10 text-blue-700 dark:text-violet-400 border border-blue-300/70 dark:border-violet-500/20">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-100/80 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-300/70 dark:border-blue-500/20">
           <Zap className="w-3 h-3" />
           <span>Zero-Server Architecture</span>
         </div>
@@ -33,12 +33,12 @@ export function SeoContent() {
       {/* How it works */}
       <div className="space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-blue-500 dark:text-violet-500" />
+          <Cpu className="w-4 h-4 text-blue-500 dark:text-blue-400" />
           How BeamDrop Works
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs space-y-2">
-            <div className="w-7 h-7 rounded-xl bg-blue-100 dark:bg-violet-500/15 text-blue-600 dark:text-violet-400 flex items-center justify-center font-bold text-xs">
+            <div className="w-7 h-7 rounded-xl bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
               1
             </div>
             <h3 className="text-xs font-bold text-slate-900 dark:text-white">Pair Instantly</h3>
@@ -89,7 +89,7 @@ export function SeoContent() {
           </div>
 
           <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-blue-500/10 dark:bg-violet-500/10 text-blue-600 dark:text-violet-400 flex-shrink-0">
+            <div className="p-2 rounded-xl bg-blue-500/10 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0">
               <Lock className="w-4 h-4" />
             </div>
             <div>
