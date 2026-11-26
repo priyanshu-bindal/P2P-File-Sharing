@@ -30,20 +30,20 @@ export function SeoContent() {
         </p>
       </div>
 
-      {/* How it works */}
+      {/* How to Use */}
       <div className="space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
           <Cpu className="w-4 h-4 text-blue-500 dark:text-blue-400" />
-          How BeamDrop Works
+          How to Use BeamDrop
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs space-y-2">
             <div className="w-7 h-7 rounded-xl bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
               1
             </div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Pair Instantly</h3>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Connect Devices</h3>
             <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
-              Open BeamDrop on any two devices. Share your unique 6-letter room code or scan the QR code to pair browsers in seconds.
+              Open BeamDrop on both devices. Enter the 6-character code, scan the QR code, or share the <strong>Invite Friend</strong> link to pair.
             </p>
           </div>
 
@@ -51,9 +51,9 @@ export function SeoContent() {
             <div className="w-7 h-7 rounded-xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
               2
             </div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Direct P2P Link</h3>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Share Any File</h3>
             <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
-              WebRTC negotiates an end-to-end encrypted direct data pipe. No cloud storage intermediary ever touches your traffic.
+              On the <strong>Files Transfer</strong> tab, drag &amp; drop or select any photo, video, or document to send it straight to the other device.
             </p>
           </div>
 
@@ -61,9 +61,9 @@ export function SeoContent() {
             <div className="w-7 h-7 rounded-xl bg-cyan-100 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold text-xs">
               3
             </div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Stream &amp; Sync</h3>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Share Text &amp; Links</h3>
             <p className="text-[11px] leading-relaxed text-slate-600 dark:text-neutral-400">
-              Files stream chunk-by-chunk straight into memory or download. Clipboard text, links, and code sync with zero lag.
+              Switch to <strong>Text &amp; Clipboard</strong>, paste any message, URL, or code snippet, and send it for one-tap copying on the other screen.
             </p>
           </div>
         </div>
