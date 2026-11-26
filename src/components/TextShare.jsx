@@ -92,11 +92,11 @@ export function TextShare({
       {/* 1. Composer Card */}
       <div
         {...spotlight}
-        className="aesthetic-card w-full bg-gradient-to-b from-white via-white to-slate-50/80 dark:from-[#111118] dark:via-[#0c0c11] dark:to-[#09090d] border border-slate-200/90 dark:border-white/[0.12] rounded-2xl p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,0,0,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.14)] transition-all duration-300"
+        className="aesthetic-card w-full bg-gradient-to-b from-[#f6f8fc] via-[#f4f6fa] to-[#eef1f7] dark:from-[#111118] dark:via-[#0c0c11] dark:to-[#09090d] border border-slate-300/80 dark:border-white/[0.12] rounded-2xl p-4 sm:p-5 shadow-[0_12px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.14)] transition-all duration-300"
       >
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-violet-500/10 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 dark:bg-violet-500/15 text-blue-600 dark:text-violet-400 flex items-center justify-center">
               <Clipboard className="w-4 h-4" />
             </div>
             <div>
@@ -115,7 +115,7 @@ export function TextShare({
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800/90 dark:hover:bg-neutral-800 text-slate-700 dark:text-neutral-300 text-xs font-medium transition-all active:scale-95 border border-slate-200/80 dark:border-neutral-700/60"
             title="Paste from your device clipboard"
           >
-            <Clipboard className="w-3.5 h-3.5 text-violet-500 dark:text-violet-400" />
+            <Clipboard className="w-3.5 h-3.5 text-blue-500 dark:text-violet-400" />
             <span>Paste Clipboard</span>
           </button>
         </div>
@@ -137,7 +137,7 @@ export function TextShare({
                     : 'Type or paste anything here... (Ctrl+Enter to send)'
                   : 'Connect with a peer above to share text & clipboard'
               }
-              className="w-full bg-slate-50 dark:bg-[#08080a] border border-slate-200 dark:border-neutral-800 focus:border-violet-500 dark:focus:border-violet-500 focus:ring-1 focus:ring-violet-500/30 text-slate-900 dark:text-white text-xs sm:text-sm rounded-xl p-3.5 placeholder:text-slate-400 dark:placeholder:text-neutral-600 outline-none transition-all resize-y min-h-[90px] disabled:opacity-50 disabled:cursor-not-allowed font-sans"
+              className="w-full bg-[#eaedf5]/90 dark:bg-[#08080a] border border-slate-300/80 dark:border-neutral-800 focus:border-blue-500 dark:focus:border-violet-500 focus:ring-1 focus:ring-blue-500/30 dark:focus:ring-violet-500/30 text-slate-900 dark:text-white text-xs sm:text-sm rounded-xl p-3.5 placeholder:text-slate-400 dark:placeholder:text-neutral-600 outline-none transition-all resize-y min-h-[90px] disabled:opacity-50 disabled:cursor-not-allowed font-sans"
             />
           </div>
 
@@ -173,7 +173,7 @@ export function TextShare({
               <button
                 type="submit"
                 disabled={!inputText.trim() || !isConnected}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold shadow-md shadow-violet-600/20 transition-all duration-150 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 dark:from-violet-600 dark:to-violet-600 dark:hover:from-violet-500 dark:hover:to-violet-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 dark:shadow-violet-600/20 transition-all duration-150 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
                 <span>Send Text</span>
                 <Send className="w-3.5 h-3.5" />
@@ -210,12 +210,12 @@ export function TextShare({
 
         {/* Message Items or Empty State */}
         {messages.length === 0 ? (
-          <div className="w-full bg-white dark:bg-[#0c0c0e] border border-slate-200 dark:border-neutral-800/80 rounded-2xl p-6 sm:p-8 text-center text-slate-400 dark:text-neutral-500 shadow-sm">
+          <div className="w-full bg-[#f5f7fb] dark:bg-[#0c0c0e] border border-slate-300/80 dark:border-neutral-800/80 rounded-2xl p-6 sm:p-8 text-center text-slate-500 dark:text-neutral-500 shadow-xs">
             <MessageSquare className="w-7 h-7 mx-auto mb-2 opacity-30 text-slate-400 dark:text-neutral-400" />
             <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-neutral-400">
               No shared texts yet
             </p>
-            <p className="text-[11px] text-slate-400 dark:text-neutral-600 mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-neutral-600 mt-0.5">
               Type or paste clipboard above to send directly to your peer
             </p>
           </div>
@@ -229,7 +229,7 @@ export function TextShare({
               return (
                 <div
                   key={item.id}
-                  className="group relative bg-white dark:bg-[#0c0c10] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.14] rounded-xl p-3.5 sm:p-4 transition-all duration-200 shadow-sm animate-in fade-in-0 slide-in-from-bottom-1"
+                  className="group relative bg-[#f5f7fb] dark:bg-[#0c0c10] border border-slate-300/80 dark:border-white/[0.08] hover:border-slate-400/70 dark:hover:border-white/[0.14] rounded-xl p-3.5 sm:p-4 transition-all duration-200 shadow-xs animate-in fade-in-0 slide-in-from-bottom-1"
                 >
                   {/* Meta Bar */}
                   <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100 dark:border-white/[0.04]">
@@ -237,7 +237,7 @@ export function TextShare({
                       <span
                         className={`text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded leading-none border ${
                           isMe
-                            ? 'bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-200/80 dark:border-violet-500/20'
+                            ? 'bg-blue-50 dark:bg-violet-500/10 text-blue-700 dark:text-violet-400 border-blue-200/80 dark:border-violet-500/20'
                             : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-500/20'
                         }`}
                       >
@@ -260,7 +260,7 @@ export function TextShare({
                           href={item.text.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition-colors"
+                          className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-blue-600 dark:text-violet-400 hover:bg-blue-50 dark:hover:bg-violet-950/40 transition-colors"
                           title="Open URL in new tab"
                         >
                           <ExternalLink className="w-3 h-3" />

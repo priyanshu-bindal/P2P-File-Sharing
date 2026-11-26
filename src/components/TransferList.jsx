@@ -28,7 +28,7 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
   return (
     <div
       {...spotlight}
-      className="group relative aesthetic-card bg-white dark:bg-[#0c0c11] border border-slate-200/90 dark:border-white/[0.1] hover:border-violet-500/40 dark:hover:border-violet-400/40 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 transition-all duration-200 shadow-xs dark:shadow-md hover:shadow-md dark:hover:shadow-violet-950/20 animate-in fade-in-0 slide-in-from-bottom-1 hover:-translate-y-0.5"
+      className="group relative aesthetic-card bg-[#f5f7fb] dark:bg-[#0c0c11] border border-slate-300/80 dark:border-white/[0.1] hover:border-blue-500/40 dark:hover:border-violet-400/40 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 transition-all duration-200 shadow-xs dark:shadow-md hover:shadow-md dark:hover:shadow-violet-950/20 animate-in fade-in-0 slide-in-from-bottom-1 hover:-translate-y-0.5"
     >
       <div className="flex items-center justify-between gap-3">
         {/* File Details (Left) */}
@@ -41,7 +41,7 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
                 : isCancelled || isFailed
                 ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20'
                 : isSender
-                ? 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-200 dark:border-violet-500/20'
+                ? 'bg-blue-50 dark:bg-violet-500/10 text-blue-600 dark:text-violet-400 border border-blue-200 dark:border-violet-500/20'
                 : 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/20'
             }`}
           >
@@ -97,7 +97,7 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
                     {transfer.progress}%
                   </span>
                   <span className="text-slate-300 dark:text-neutral-600">•</span>
-                  <span className="flex items-center gap-1 text-violet-600 dark:text-violet-400 font-medium">
+                  <span className="flex items-center gap-1 text-blue-600 dark:text-violet-400 font-medium">
                     <Gauge className="w-3 h-3 animate-pulse" />
                     {formatSpeed(transfer.speed)}
                   </span>
@@ -186,7 +186,7 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
             <div
               className={`h-full transition-all duration-150 rounded-full ${
                 isSender
-                  ? 'bg-gradient-to-r from-violet-500 to-indigo-500'
+                  ? 'bg-gradient-to-r from-blue-600 to-sky-500 dark:from-violet-500 dark:to-indigo-500'
                   : 'bg-gradient-to-r from-cyan-500 to-teal-400'
               }`}
               style={{ width: `${transfer.progress}%` }}
@@ -226,10 +226,10 @@ export function TransferList({
             {transfers.length}
           </span>
           {activeCount > 0 && (
-            <span className="flex items-center gap-1.5 text-[11px] text-violet-600 dark:text-violet-400 font-medium ml-1">
+            <span className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-violet-400 font-medium ml-1">
               <span className="relative flex h-2 w-2 items-center justify-center">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75 animate-radar" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-violet-500 dark:bg-violet-400" />
+                <span className="absolute inline-flex h-full w-full rounded-full bg-blue-400 dark:bg-violet-400 opacity-75 animate-radar" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-blue-500 dark:bg-violet-400" />
               </span>
               {activeCount} active
             </span>

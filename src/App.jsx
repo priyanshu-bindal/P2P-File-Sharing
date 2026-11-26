@@ -12,36 +12,20 @@ import {
   Share2, 
   Check, 
   Files, 
-  ClipboardType
+  ClipboardType,
+  Copy
 } from 'lucide-react';
 import './App.css';
 
-// Iconic BeamDrop Emblem: Concentric signal beams converging into a radiant drop
-function BeamDropLogo({ className = "w-9 h-9 sm:w-10 sm:h-10" }) {
+// Floating Robot Mascot Emblem
+function BeamDropLogo({ className = "w-[78px] h-[78px] sm:w-[108px] sm:h-[108px] md:w-[138px] md:h-[138px]" }) {
   return (
-    <svg className={className} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="logoBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#140e2a" />
-          <stop offset="100%" stopColor="#06060c" />
-        </linearGradient>
-        <linearGradient id="logoBeam" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#a855f7" />
-          <stop offset="45%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#06b6d4" />
-        </linearGradient>
-        <linearGradient id="logoDrop" x1="26" y1="26" x2="38" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#818cf8" />
-          <stop offset="50%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#06b6d4" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#logoBg)" stroke="#382d5e" strokeWidth="1.8" />
-      <path d="M14 31 C14 21.059 22.059 13 32 13 C41.941 13 50 21.059 50 31" stroke="url(#logoBeam)" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M21 32 C21 25.925 25.925 21 32 21 C38.075 21 43 25.925 43 32" stroke="#a78bfa" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M32 27 C28.134 27 25 30.134 25 34 C25 39.5 32 49 32 49 C32 49 39 39.5 39 34 C39 30.134 35.866 27 32 27 Z" fill="url(#logoDrop)" />
-      <circle cx="32" cy="34" r="3.2" fill="#ffffff" />
-    </svg>
+    <img
+      src="/mascot.png"
+      alt="BeamDrop Robot Mascot"
+      draggable={false}
+      className={`${className} object-contain select-none pointer-events-none`}
+    />
   );
 }
 
@@ -75,6 +59,7 @@ export default function App() {
   // Active section tab: 'files' or 'text'
   const [activeTab, setActiveTab] = useState('files');
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [copiedNavCode, setCopiedNavCode] = useState(false);
 
   // Theme Management (light/dark with persistent state)
   const [theme, setTheme] = useState(() => {
@@ -99,7 +84,7 @@ export default function App() {
     } else {
       root.classList.add('light');
       root.classList.remove('dark');
-      if (metaThemeColor) metaThemeColor.setAttribute('content', '#f8fafc');
+      if (metaThemeColor) metaThemeColor.setAttribute('content', '#e8ebf2');
     }
     try {
       localStorage.setItem('theme', theme);
@@ -118,6 +103,17 @@ export default function App() {
     }
   };
 
+  const handleCopyNavCode = async () => {
+    if (!myCode) return;
+    try {
+      await navigator.clipboard.writeText(myCode);
+      setCopiedNavCode(true);
+      setTimeout(() => setCopiedNavCode(false), 1800);
+    } catch (_err) {
+      // ignore
+    }
+  };
+
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     if (tab === 'text') {
@@ -130,7 +126,7 @@ export default function App() {
   const activeTransfersCount = transfers.filter((t) => t.status === 'sending' || t.status === 'receiving').length;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#050505] text-slate-900 dark:text-white flex flex-col">
+    <div className="min-h-screen bg-[#e8ebf2] dark:bg-[#050505] text-slate-900 dark:text-white flex flex-col">
       {/* Subtle ambient lighting with GPU-accelerated radial gradients (silky smooth on low-end devices) */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div 
@@ -151,35 +147,65 @@ export default function App() {
       </div>
 
       {/* Top Floating 3D Glassy Navbar: Fully rounded, compact, floating with smooth depth */}
-      <header className="sticky top-3 sm:top-5 z-40 w-full px-3 sm:px-6 flex justify-center pointer-events-none">
-        <div className="pointer-events-auto floating-glass-navbar w-full max-w-4xl px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full flex items-center justify-between
-          bg-white/75 dark:bg-[#0c0c12]/80
-          border border-white/60 dark:border-white/[0.12]
-          shadow-[0_12px_32px_-6px_rgba(0,0,0,0.08),0_4px_12px_-2px_rgba(0,0,0,0.04),inset_0_1px_1px_0_rgba(255,255,255,0.9),inset_0_-1px_1px_0_rgba(0,0,0,0.04)]
+      <header className="sticky top-4 sm:top-6 z-40 w-full px-4 sm:px-8 flex justify-center pointer-events-none">
+        <div className="pointer-events-auto floating-glass-navbar w-full max-w-4xl px-3.5 sm:px-5 py-2 rounded-2xl sm:rounded-full flex items-center justify-between gap-2
+          bg-[#f5f7fb]/90 dark:bg-[#0c0c12]/85
+          border border-slate-300/80 dark:border-white/[0.12]
+          shadow-[0_12px_32px_-6px_rgba(15,23,42,0.09),0_4px_12px_-2px_rgba(15,23,42,0.05),inset_0_1px_1px_0_rgba(255,255,255,0.75),inset_0_-1px_1px_0_rgba(15,23,42,0.04)]
           dark:shadow-[0_16px_40px_-8px_rgba(0,0,0,0.7),0_4px_16px_-2px_rgba(0,0,0,0.5),inset_0_1px_1px_0_rgba(255,255,255,0.2),inset_0_-1px_1px_0_rgba(0,0,0,0.5)]
-          hover:shadow-[0_20px_48px_-8px_rgba(0,0,0,0.12),inset_0_1px_1px_0_rgba(255,255,255,1)]
+          hover:shadow-[0_18px_42px_-8px_rgba(37,99,235,0.12),0_4px_14px_-2px_rgba(15,23,42,0.06),inset_0_1px_1px_0_rgba(255,255,255,0.85)]
           dark:hover:shadow-[0_24px_56px_-10px_rgba(0,0,0,0.85),inset_0_1px_1px_0_rgba(255,255,255,0.26)]
-          hover:border-white/80 dark:hover:border-white/[0.2]">
+          hover:border-blue-300/80 dark:hover:border-white/[0.2]">
 
-          {/* Branding (Left) */}
-          <div className="group flex items-center gap-2.5 sm:gap-3 cursor-default select-none">
-            <div className="transition-transform duration-300 ease-out group-hover:scale-105 group-hover:rotate-1 flex-shrink-0">
-              <BeamDropLogo className="w-8 h-8 sm:w-8.5 sm:h-8.5" />
+          {/* Living Mascot (Far Left, Overlapping Navbar Boundary) + Branding */}
+          <div className="mascot-trigger relative flex items-center cursor-default select-none">
+            <div className="absolute -left-5 sm:-left-8 md:-left-10 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center pointer-events-auto">
+              {/* Soft cyan-purple ambient aura behind mascot */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-2 rounded-full bg-gradient-to-tr from-cyan-400/25 via-violet-500/25 to-blue-500/20 blur-xl animate-glow-breathe pointer-events-none"
+              />
+              <div className="animate-mascot-float">
+                <div className="mascot-interactive">
+                  <BeamDropLogo />
+                </div>
+              </div>
             </div>
-            <div>
-              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-violet-600 dark:group-hover:text-violet-200 transition-colors block">
-                BeamDrop
+
+            <div className="pl-[58px] sm:pl-[82px] md:pl-[104px]">
+              <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight block">
+                Beam<span className="bg-gradient-to-r from-blue-600 to-sky-500 dark:from-violet-400 dark:to-cyan-400 bg-clip-text text-transparent">Drop</span>
               </span>
-              <p className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium leading-none hidden sm:block">
+              <p className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium leading-none hidden sm:block tracking-wide">
                 P2P Direct Transfer
               </p>
             </div>
           </div>
 
+          {/* Center Quick Room ID Pill (Desktop) */}
+          {isReady && myCode && (
+            <div className="hidden md:flex items-center p-1 rounded-full bg-[#e6eaf3]/90 dark:bg-white/[0.04] border border-slate-300/75 dark:border-white/[0.08] shadow-inner">
+              <button
+                type="button"
+                onClick={handleCopyNavCode}
+                title="Copy your share code"
+                className="group/code flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#f8f9fc] hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-300/70 dark:border-white/[0.08] text-[11px] font-mono font-bold tracking-wider text-slate-800 dark:text-white transition-all active:scale-95 shadow-xs cursor-pointer"
+              >
+                <span className="text-blue-600 dark:text-violet-400">#</span>
+                <span>{myCode}</span>
+                {copiedNavCode ? (
+                  <Check className="w-3 h-3 text-emerald-500 animate-pop" />
+                ) : (
+                  <Copy className="w-3 h-3 text-slate-400 group-hover/code:text-blue-600 dark:text-neutral-400 dark:group-hover/code:text-violet-300 transition-colors" />
+                )}
+              </button>
+            </div>
+          )}
+
           {/* Interactive Actions (Right) */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Live Device Status Pill */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-[11px] text-slate-700 dark:text-neutral-300 shadow-xs transition-all hover:bg-slate-200/60 dark:hover:bg-white/[0.08]">
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#e6eaf3]/90 dark:bg-white/[0.05] border border-slate-300/75 dark:border-white/[0.08] text-[11px] font-medium text-slate-700 dark:text-neutral-300 shadow-xs transition-all hover:bg-[#dce1ec] dark:hover:bg-white/[0.08]">
               <div className="relative flex h-2 w-2 items-center justify-center">
                 {isConnected ? (
                   <>
@@ -199,7 +225,7 @@ export default function App() {
                 {isConnected 
                   ? connectedPeers.length === 1
                     ? `Paired: ${connectedPeers[0]}`
-                    : `${connectedPeers.length} Devices Connected`
+                    : `${connectedPeers.length} Connected`
                   : isConnecting 
                   ? 'Connecting...' 
                   : isReady 
@@ -208,21 +234,23 @@ export default function App() {
               </span>
             </div>
 
+            <span className="hidden sm:block h-4 w-px bg-slate-300/70 dark:bg-white/[0.1] mx-0.5" />
+
             {/* Interactive Share / Invite Action */}
             <button
               type="button"
               onClick={handleCopyInvite}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white dark:bg-violet-600/20 dark:hover:bg-violet-600/30 dark:text-violet-300 dark:hover:text-white border border-violet-500/30 text-xs font-semibold transition-all duration-150 active:scale-95 shadow-sm shadow-violet-600/20 cursor-pointer"
+              className="group/btn relative overflow-hidden flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white dark:from-violet-600/25 dark:to-indigo-600/25 dark:hover:from-violet-600/40 dark:hover:to-indigo-600/40 dark:text-violet-200 dark:hover:text-white border border-blue-500/40 dark:border-violet-500/35 text-xs font-semibold transition-all duration-200 active:scale-95 shadow-sm shadow-blue-600/25 dark:shadow-violet-600/20 hover:shadow-md hover:shadow-blue-600/30 dark:hover:shadow-violet-600/30 cursor-pointer"
               title="Copy auto-connect invite link"
             >
               {copiedInvite ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-white dark:text-emerald-400 animate-pop" />
-                  <span className="font-semibold">Link Copied!</span>
+                  <span className="font-semibold">Copied!</span>
                 </>
               ) : (
                 <>
-                  <Share2 className="w-3.5 h-3.5" />
+                  <Share2 className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:-rotate-12" />
                   <span className="hidden xs:inline">Invite Friend</span>
                   <span className="xs:hidden">Invite</span>
                 </>
@@ -269,10 +297,10 @@ export default function App() {
 
         {/* 2. Mode Selector: Files vs Text & Clipboard (Compact 3D Glassy Segmented Capsule) */}
         <div className="flex justify-center -my-0.5">
-          <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-slate-200/80 dark:bg-[#0a0a10] border border-slate-300/70 dark:border-white/[0.08] shadow-inner backdrop-blur-md max-w-md w-full sm:w-auto">
+          <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-[#d4dae6] dark:bg-[#0a0a10] border border-slate-300/90 dark:border-white/[0.08] shadow-inner backdrop-blur-md max-w-md w-full sm:w-auto">
             {/* Smooth Animated Sliding Indicator Capsule (GPU Composited) */}
             <span
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-white dark:bg-[#1c1c28] border border-slate-200/90 dark:border-white/[0.16] shadow-sm dark:shadow-[0_2px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none will-change-transform"
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#f8f9fc] dark:bg-[#1c1c28] border border-blue-400/50 dark:border-white/[0.16] shadow-[0_2px_8px_rgba(15,23,42,0.1),0_1px_3px_rgba(37,99,235,0.14)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none will-change-transform"
               style={{
                 transform: activeTab === 'files' ? 'translate3d(0, 0, 0)' : 'translate3d(100%, 0, 0)',
                 backfaceVisibility: 'hidden',
@@ -285,13 +313,13 @@ export default function App() {
               className={`relative z-10 flex items-center justify-center gap-2 py-2 px-4 sm:px-6 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
                 activeTab === 'files'
                   ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
               }`}
             >
-              <Files className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'files' ? 'scale-110 text-violet-600 dark:text-violet-400' : ''}`} />
+              <Files className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'files' ? 'scale-110 text-blue-600 dark:text-violet-400' : ''}`} />
               <span className="truncate">Files Transfer</span>
               {activeTransfersCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 leading-none">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-violet-500/20 text-blue-700 dark:text-violet-300 leading-none">
                   {activeTransfersCount}
                 </span>
               )}
@@ -303,7 +331,7 @@ export default function App() {
               className={`relative z-10 flex items-center justify-center gap-2 py-2 px-4 sm:px-6 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
                 activeTab === 'text'
                   ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-neutral-200'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
               }`}
             >
               <ClipboardType className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'text' ? 'scale-110 text-emerald-600 dark:text-emerald-400' : ''}`} />
@@ -354,7 +382,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 py-4 text-center text-[11px] text-slate-500 dark:text-neutral-600 border-t border-slate-200/80 dark:border-white/[0.04]">
+      <footer className="relative z-10 py-4 text-center text-[11px] text-slate-600 dark:text-neutral-600 border-t border-slate-300/70 dark:border-white/[0.04]">
         Files & text never touch a server • Direct Peer-to-Peer Transfer
       </footer>
     </div>

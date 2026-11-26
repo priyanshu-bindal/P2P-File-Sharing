@@ -13,11 +13,11 @@ export function SeoContent() {
   return (
     <section 
       aria-label="About BeamDrop P2P File and Text Transfer" 
-      className="mt-8 pt-8 border-t border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-neutral-300 space-y-10"
+      className="mt-8 pt-8 border-t border-slate-300/70 dark:border-white/[0.08] text-slate-700 dark:text-neutral-300 space-y-10"
     >
       {/* Intro Header */}
       <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-200/80 dark:border-violet-500/20">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-100/80 dark:bg-violet-500/10 text-blue-700 dark:text-violet-400 border border-blue-300/70 dark:border-violet-500/20">
           <Zap className="w-3 h-3" />
           <span>Zero-Server Architecture</span>
         </div>
@@ -33,12 +33,12 @@ export function SeoContent() {
       {/* How it works */}
       <div className="space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-violet-500" />
+          <Cpu className="w-4 h-4 text-blue-500 dark:text-violet-500" />
           How BeamDrop Works
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-2">
-            <div className="w-7 h-7 rounded-xl bg-violet-100 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center font-bold text-xs">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs space-y-2">
+            <div className="w-7 h-7 rounded-xl bg-blue-100 dark:bg-violet-500/15 text-blue-600 dark:text-violet-400 flex items-center justify-center font-bold text-xs">
               1
             </div>
             <h3 className="text-xs font-bold text-slate-900 dark:text-white">Pair Instantly</h3>
@@ -47,7 +47,7 @@ export function SeoContent() {
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-2">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs space-y-2">
             <div className="w-7 h-7 rounded-xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
               2
             </div>
@@ -57,7 +57,7 @@ export function SeoContent() {
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-2">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs space-y-2">
             <div className="w-7 h-7 rounded-xl bg-cyan-100 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold text-xs">
               3
             </div>
@@ -76,7 +76,7 @@ export function SeoContent() {
           Why Direct P2P Over Cloud Storage?
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
             <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex-shrink-0">
               <Zap className="w-4 h-4" />
             </div>
@@ -88,8 +88,8 @@ export function SeoContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex-shrink-0">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-blue-500/10 dark:bg-violet-500/10 text-blue-600 dark:text-violet-400 flex-shrink-0">
               <Lock className="w-4 h-4" />
             </div>
             <div>
@@ -100,7 +100,7 @@ export function SeoContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
             <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0">
               <InfinityIcon className="w-4 h-4" />
             </div>
@@ -112,7 +112,7 @@ export function SeoContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs flex items-start gap-3">
             <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex-shrink-0">
               <Smartphone className="w-4 h-4" />
             </div>
@@ -133,7 +133,7 @@ export function SeoContent() {
           Frequently Asked Questions
         </h2>
         <div className="space-y-2.5">
-          <details className="group rounded-xl bg-white/60 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] p-3 text-xs">
+          <details className="group rounded-xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] p-3 text-xs">
             <summary className="font-semibold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
               <span>Are my files stored on your servers?</span>
               <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
@@ -143,7 +143,7 @@ export function SeoContent() {
             </p>
           </details>
 
-          <details className="group rounded-xl bg-white/60 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] p-3 text-xs">
+          <details className="group rounded-xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] p-3 text-xs">
             <summary className="font-semibold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
               <span>Do devices need to be on the same Wi-Fi network?</span>
               <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
@@ -153,7 +153,7 @@ export function SeoContent() {
             </p>
           </details>
 
-          <details className="group rounded-xl bg-white/60 dark:bg-[#0c0c14] border border-slate-200/80 dark:border-white/[0.08] p-3 text-xs">
+          <details className="group rounded-xl bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] p-3 text-xs">
             <summary className="font-semibold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
               <span>Can I share clipboard text and code snippets?</span>
               <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>

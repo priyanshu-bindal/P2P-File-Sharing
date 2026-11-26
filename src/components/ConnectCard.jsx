@@ -69,10 +69,10 @@ export function ConnectCard({
   return (
     <div
       {...spotlight}
-      className="aesthetic-card w-full bg-gradient-to-b from-white via-white to-slate-50/80 dark:from-[#111118] dark:via-[#0c0c11] dark:to-[#09090d] border border-slate-200/90 dark:border-white/[0.12] rounded-2xl p-4 sm:p-6 shadow-[0_12px_36px_rgba(0,0,0,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.16)] transition-all duration-300"
+      className="aesthetic-card w-full bg-gradient-to-b from-[#f6f8fc] via-[#f4f6fa] to-[#eef1f7] dark:from-[#111118] dark:via-[#0c0c11] dark:to-[#09090d] border border-slate-300/80 dark:border-white/[0.12] rounded-2xl p-4 sm:p-6 shadow-[0_12px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.16)] transition-all duration-300"
     >
       {/* Live Status Bar */}
-      <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100 dark:border-white/[0.06]">
+      <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-200/80 dark:border-white/[0.06]">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
           Connection Status
         </span>
@@ -140,30 +140,30 @@ export function ConnectCard({
       {/* Code & Connect Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Left: Your Code */}
-        <div className="group flex flex-col justify-between bg-slate-50/90 dark:bg-[#14141c] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-violet-500/40 rounded-xl p-4 transition-all duration-300 shadow-xs dark:shadow-none hover:shadow-md dark:hover:shadow-violet-950/20 hover:-translate-y-0.5">
+        <div className="group flex flex-col justify-between bg-[#eaedf5]/85 dark:bg-[#14141c] border border-slate-300/75 dark:border-white/[0.08] hover:border-slate-400/70 dark:hover:border-violet-500/40 rounded-xl p-4 transition-all duration-300 shadow-xs dark:shadow-none hover:shadow-md dark:hover:shadow-violet-950/20 hover:-translate-y-0.5">
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs text-slate-500 dark:text-neutral-400 font-medium flex items-center gap-1.5">
                 <span>Your Share Code</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-violet-500 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-500 dark:bg-violet-500 animate-pulse" />
               </span>
               <button
                 onClick={handleRegenerate}
                 title="Generate fresh code"
                 className="text-slate-400 hover:text-slate-700 dark:text-neutral-500 dark:hover:text-neutral-200 p-1 rounded-md transition-all duration-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] active:scale-90 cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 transition-transform duration-500 ${isRotating ? 'rotate-180 text-violet-500 dark:text-violet-400' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 transition-transform duration-500 ${isRotating ? 'rotate-180 text-blue-500 dark:text-violet-400' : ''}`} />
               </button>
             </div>
 
             {/* Glowing Hero Code Container */}
-            <div className="flex items-center justify-between bg-gradient-to-r from-violet-500/[0.07] via-slate-50 to-cyan-500/[0.05] dark:from-violet-950/40 dark:via-[#09090e] dark:to-cyan-950/25 border border-violet-500/30 dark:border-violet-500/40 rounded-xl px-4 py-3 transition-all shadow-xs dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
+            <div className="flex items-center justify-between bg-gradient-to-r from-blue-500/[0.09] via-[#f4f6fa] to-sky-500/[0.07] dark:from-violet-950/40 dark:via-[#09090e] dark:to-cyan-950/25 border border-blue-500/30 dark:border-violet-500/40 rounded-xl px-4 py-3 transition-all shadow-xs dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
               <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-widest text-slate-900 dark:text-white select-all">
                 {myCode}
               </span>
               <button
                 onClick={handleCopyCode}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-xs text-neutral-200 font-semibold transition-all duration-150 active:scale-95 shadow-sm shadow-violet-600/20 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white dark:from-white/[0.08] dark:to-white/[0.08] dark:hover:from-white/[0.14] dark:hover:to-white/[0.14] text-xs font-semibold transition-all duration-150 active:scale-95 shadow-sm shadow-blue-600/20 dark:shadow-none cursor-pointer"
               >
                 {copiedCode ? (
                   <>
@@ -181,10 +181,10 @@ export function ConnectCard({
           </div>
 
           {/* Quick share options */}
-          <div className="flex gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-neutral-800/70">
+          <div className="flex gap-2 mt-3 pt-3 border-t border-slate-300/60 dark:border-neutral-800/70">
             <button
               onClick={handleCopyLink}
-              className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800/90 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 text-xs font-medium transition-all duration-150 active:scale-95 border border-slate-200/80 dark:border-transparent cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-[#dfe4ee] hover:bg-[#d4dbe8] dark:bg-neutral-800/90 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 text-xs font-medium transition-all duration-150 active:scale-95 border border-slate-300/70 dark:border-transparent cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -193,7 +193,7 @@ export function ConnectCard({
                 </>
               ) : (
                 <>
-                  <Link2 className="w-3.5 h-3.5 text-violet-500 dark:text-violet-400" />
+                  <Link2 className="w-3.5 h-3.5 text-blue-500 dark:text-violet-400" />
                   <span>Copy Link</span>
                 </>
               )}
@@ -202,8 +202,8 @@ export function ConnectCard({
               onClick={() => setShowQr((p) => !p)}
               className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 cursor-pointer border ${
                 showQr 
-                  ? 'bg-violet-50 dark:bg-violet-600/30 text-violet-700 dark:text-violet-300 border-violet-300 dark:border-violet-500/40 shadow-sm' 
-                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800/90 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 border-slate-200/80 dark:border-transparent'
+                  ? 'bg-blue-100/80 dark:bg-violet-600/30 text-blue-700 dark:text-violet-300 border-blue-300 dark:border-violet-500/40 shadow-sm' 
+                  : 'bg-[#dfe4ee] hover:bg-[#d4dbe8] dark:bg-neutral-800/90 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 border-slate-300/70 dark:border-transparent'
               }`}
             >
               <QrCode className="w-3.5 h-3.5" />
@@ -213,7 +213,7 @@ export function ConnectCard({
         </div>
 
         {/* Right: Connect to peer */}
-        <div className="group flex flex-col justify-between bg-slate-50/90 dark:bg-[#14141c] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-violet-500/40 rounded-xl p-4 transition-all duration-300 shadow-xs dark:shadow-none hover:shadow-md dark:hover:shadow-violet-950/20 hover:-translate-y-0.5">
+        <div className="group flex flex-col justify-between bg-[#eaedf5]/85 dark:bg-[#14141c] border border-slate-300/75 dark:border-white/[0.08] hover:border-slate-400/70 dark:hover:border-violet-500/40 rounded-xl p-4 transition-all duration-300 shadow-xs dark:shadow-none hover:shadow-md dark:hover:shadow-violet-950/20 hover:-translate-y-0.5">
           <div>
             <span className="text-xs text-slate-500 dark:text-neutral-400 font-medium block mb-1.5">
               {connectedPeers.length > 0 ? "Connect Another Device" : "Enter Friend's Code"}
@@ -226,13 +226,13 @@ export function ConnectCard({
                 placeholder={connectedPeers.length > 0 ? "ADD ANOTHER CODE" : "6-LETTER CODE"}
                 maxLength={8}
                 disabled={isConnecting || !isReady}
-                className="w-full bg-white dark:bg-[#08080a] border border-slate-200 dark:border-neutral-800 focus:border-violet-500 dark:focus:border-violet-500 focus:ring-1 focus:ring-violet-500/40 text-slate-900 dark:text-white font-mono text-center sm:text-left text-lg font-bold tracking-widest uppercase rounded-lg px-3.5 py-2 placeholder:text-slate-400 dark:placeholder:text-neutral-600 outline-none transition-all disabled:opacity-40 shadow-sm dark:shadow-none"
+                className="w-full bg-[#f6f8fc] dark:bg-[#08080a] border border-slate-300/80 dark:border-neutral-800 focus:border-blue-500 dark:focus:border-violet-500 focus:ring-1 focus:ring-blue-500/40 dark:focus:ring-violet-500/40 text-slate-900 dark:text-white font-mono text-center sm:text-left text-lg font-bold tracking-widest uppercase rounded-lg px-3.5 py-2 placeholder:text-slate-400 dark:placeholder:text-neutral-600 outline-none transition-all disabled:opacity-40 shadow-xs dark:shadow-none"
               />
 
               <button
                 type="submit"
                 disabled={!friendCode.trim() || isConnecting || !isReady}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-lg px-4 py-2.5 transition-all duration-150 active:scale-[0.98] shadow-md shadow-violet-600/20 disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 dark:from-violet-600 dark:to-indigo-600 dark:hover:from-violet-500 dark:hover:to-indigo-500 text-white text-xs font-semibold rounded-lg px-4 py-2.5 transition-all duration-150 active:scale-[0.98] shadow-md shadow-blue-600/20 dark:shadow-violet-600/20 disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none cursor-pointer"
               >
                 <span>{isConnecting ? 'Connecting...' : connectedPeers.length > 0 ? '+ Connect Another Device' : 'Connect'}</span>
                 {!isConnecting && <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />}

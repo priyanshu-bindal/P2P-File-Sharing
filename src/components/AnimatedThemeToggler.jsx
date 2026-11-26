@@ -46,7 +46,7 @@ export function AnimatedThemeToggler({
 
     const meta = document.getElementById("theme-color-meta");
     if (meta) {
-      meta.setAttribute("content", nextTheme === "dark" ? "#050505" : "#f8fafc");
+      meta.setAttribute("content", nextTheme === "dark" ? "#050505" : "#e8ebf2");
     }
 
     try {
@@ -75,7 +75,7 @@ export function AnimatedThemeToggler({
       onPointerDown={(e) => e.stopPropagation()}
       style={{ WebkitTapHighlightColor: "transparent" }}
       className={cn(
-        "relative flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/90 dark:border-white/[0.1] bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-700 dark:text-neutral-300 shadow-xs dark:shadow-sm active:scale-90 cursor-pointer touch-manipulation select-none",
+        "relative flex h-8 w-8 items-center justify-center rounded-full border border-slate-300/80 dark:border-white/[0.1] bg-[#e6eaf2] hover:bg-[#dce1ec] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-700 dark:text-neutral-300 shadow-xs dark:shadow-sm active:scale-90 cursor-pointer touch-manipulation select-none",
         className
       )}
       title={isDark ? "Switch to Light Theme" : "Switch to Dark Theme"}
@@ -85,7 +85,7 @@ export function AnimatedThemeToggler({
       {isDark ? (
         <Sun className="h-4 w-4 text-amber-500 pointer-events-none" />
       ) : (
-        <Moon className="h-4 w-4 text-violet-400 pointer-events-none" />
+        <Moon className="h-4 w-4 text-blue-600 pointer-events-none" />
       )}
       <span className="sr-only">Toggle theme</span>
     </button>
