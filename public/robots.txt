@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://beamdrop-kappa.vercel.app/sitemap.xml
+Sitemap: https://sixdrop.vercel.app/sitemap.xml
