@@ -173,10 +173,10 @@ export function TextShare({
               <button
                 type="submit"
                 disabled={!inputText.trim() || !isConnected}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 dark:from-blue-600 dark:to-sky-500 dark:hover:from-blue-500 dark:hover:to-sky-400 text-white text-xs font-semibold shadow-md shadow-blue-600/20 dark:shadow-blue-600/20 transition-all duration-150 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="group/send flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 dark:from-blue-600 dark:to-sky-500 dark:hover:from-blue-500 dark:hover:to-sky-400 text-white text-xs font-semibold shadow-md shadow-blue-600/20 dark:shadow-blue-600/20 transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
                 <span>Send Text</span>
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3.5 h-3.5 transition-transform duration-150 group-hover/send:translate-x-0.5 group-hover/send:-translate-y-0.5" />
               </button>
             </div>
           </div>
@@ -229,7 +229,7 @@ export function TextShare({
               return (
                 <div
                   key={item.id}
-                  className="group relative bg-[#f5f7fb] dark:bg-[#0c0c10] border border-slate-300/80 dark:border-white/[0.08] hover:border-slate-400/70 dark:hover:border-white/[0.14] rounded-xl p-3.5 sm:p-4 transition-all duration-200 shadow-xs animate-in fade-in-0 slide-in-from-bottom-1"
+                  className="group relative bg-[#f5f7fb] dark:bg-[#0c0c10] border border-slate-300/80 dark:border-white/[0.08] hover:border-slate-400/70 dark:hover:border-white/[0.14] rounded-xl p-3.5 sm:p-4 transition-all duration-200 shadow-xs animate-card-enter hover:-translate-y-0.5"
                 >
                   {/* Meta Bar */}
                   <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100 dark:border-white/[0.04]">
@@ -271,7 +271,7 @@ export function TextShare({
                       <button
                         type="button"
                         onClick={() => handleCopyMessage(item.id, item.text)}
-                        className="flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] text-slate-700 dark:text-neutral-300 text-xs font-medium transition-all active:scale-95"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/75 hover:bg-white/95 dark:bg-white/[0.07] dark:hover:bg-white/[0.13] backdrop-blur-md text-slate-700 hover:text-slate-900 dark:text-white dark:hover:text-white text-xs font-medium border border-white/85 dark:border-white/15 ring-1 ring-slate-200/75 dark:ring-white/10 shadow-[0_2px_10px_-2px_rgba(148,163,184,0.22),inset_0_1px_1px_rgba(255,255,255,0.95)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.15)] transition-all duration-200 active:scale-95 cursor-pointer"
                         title="Copy to clipboard"
                       >
                         {isCopied ? (

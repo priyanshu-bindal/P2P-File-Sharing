@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { LiquiGlass, LiquiThemeProvider } from '@liqui-design/glass';
 import { usePeer } from './hooks/usePeer';
 import { ConnectCard } from './components/ConnectCard';
 import { DropZone } from './components/DropZone';
@@ -12,17 +13,16 @@ import {
   Share2, 
   Check, 
   Files, 
-  ClipboardType,
-  Copy
+  ClipboardType
 } from 'lucide-react';
 import './App.css';
 
 // Floating Robot Mascot Emblem
-function BeamDropLogo({ className = "w-[78px] h-[78px] sm:w-[108px] sm:h-[108px] md:w-[138px] md:h-[138px]" }) {
+function SixdropLogo({ className = "w-[78px] h-[78px] sm:w-[108px] sm:h-[108px] md:w-[138px] md:h-[138px]" }) {
   return (
     <img
       src="/mascot.png"
-      alt="BeamDrop Robot Mascot"
+      alt="Sixdrop Robot Mascot"
       draggable={false}
       className={`${className} object-contain select-none pointer-events-none`}
     />
@@ -59,7 +59,6 @@ export default function App() {
   // Active section tab: 'files' or 'text'
   const [activeTab, setActiveTab] = useState('files');
   const [copiedInvite, setCopiedInvite] = useState(false);
-  const [copiedNavCode, setCopiedNavCode] = useState(false);
 
   // Theme Management (light/dark with persistent state)
   const [theme, setTheme] = useState(() => {
@@ -112,17 +111,6 @@ export default function App() {
     }
   };
 
-  const handleCopyNavCode = async () => {
-    if (!myCode) return;
-    try {
-      await navigator.clipboard.writeText(myCode);
-      setCopiedNavCode(true);
-      setTimeout(() => setCopiedNavCode(false), 1800);
-    } catch (_err) {
-      // ignore
-    }
-  };
-
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     if (tab === 'text') {
@@ -135,6 +123,7 @@ export default function App() {
   const activeTransfersCount = transfers.filter((t) => t.status === 'sending' || t.status === 'receiving').length;
 
   return (
+    <LiquiThemeProvider theme={{ glass: { frost: 0.35 } }}>
     <div className="min-h-screen bg-[#e8ebf2] dark:bg-[#050505] text-slate-900 dark:text-white flex flex-col">
       {/* Subtle ambient lighting with GPU-accelerated radial gradients (silky smooth on low-end devices) */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
@@ -155,123 +144,116 @@ export default function App() {
         />
       </div>
 
-      {/* Top Floating 3D Glassy Navbar: Fully rounded, compact, floating with smooth depth */}
+      {/* Top Floating Liquid Glass Navbar: True optical refraction in Chromium, frosted fallback in Safari/Firefox */}
       <header className="sticky top-4 sm:top-6 z-40 w-full px-4 sm:px-8 flex justify-center pointer-events-none">
-        <div className="pointer-events-auto floating-glass-navbar w-full max-w-4xl px-3.5 sm:px-5 py-2 rounded-2xl sm:rounded-full flex items-center justify-between gap-2
-          bg-[#f5f7fb]/90 dark:bg-[#0c0c12]/85
-          border border-slate-300/80 dark:border-white/[0.12]
-          shadow-[0_12px_32px_-6px_rgba(15,23,42,0.09),0_4px_12px_-2px_rgba(15,23,42,0.05),inset_0_1px_1px_0_rgba(255,255,255,0.75),inset_0_-1px_1px_0_rgba(15,23,42,0.04)]
-          dark:shadow-[0_16px_40px_-8px_rgba(0,0,0,0.7),0_4px_16px_-2px_rgba(0,0,0,0.5),inset_0_1px_1px_0_rgba(255,255,255,0.2),inset_0_-1px_1px_0_rgba(0,0,0,0.5)]
-          hover:shadow-[0_18px_42px_-8px_rgba(37,99,235,0.12),0_4px_14px_-2px_rgba(15,23,42,0.06),inset_0_1px_1px_0_rgba(255,255,255,0.85)]
-          dark:hover:shadow-[0_24px_56px_-10px_rgba(0,0,0,0.85),inset_0_1px_1px_0_rgba(255,255,255,0.26)]
-          hover:border-blue-300/80 dark:hover:border-white/[0.2]">
+        <div className="pointer-events-auto relative w-full max-w-4xl">
+          {/* Living Mascot (Far Left, Overlapping Navbar Boundary outside LiquiGlass clip) */}
+          <div className="mascot-trigger absolute -left-5 sm:-left-8 md:-left-10 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center pointer-events-auto cursor-default select-none">
+            {/* Soft cyan-blue ambient aura behind mascot */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-2 rounded-full bg-gradient-to-tr from-cyan-400/25 via-blue-500/25 to-sky-400/20 blur-xl animate-glow-breathe pointer-events-none"
+            />
+            <div className="animate-mascot-float">
+              <div className="mascot-interactive">
+                <SixdropLogo />
+              </div>
+            </div>
+          </div>
 
-          {/* Living Mascot (Far Left, Overlapping Navbar Boundary) + Branding */}
-          <div className="mascot-trigger relative flex items-center cursor-default select-none">
-            <div className="absolute -left-5 sm:-left-8 md:-left-10 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center pointer-events-auto">
-              {/* Soft cyan-blue ambient aura behind mascot */}
+          <LiquiGlass
+            radius={28}
+            refraction={42}
+            bezel={14}
+            blur={2}
+            frost={0.35}
+            saturation={1.25}
+            elevated
+            className="w-full"
+            contentClassName="w-full px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 lq-nest [--lq-inset:8px] [--lq-item-h:32px]"
+          >
+            {/* Branding */}
+            <div className="group/brand relative pl-[58px] sm:pl-[82px] md:pl-[104px] select-none flex flex-col justify-center">
               <div
                 aria-hidden="true"
-                className="absolute inset-2 rounded-full bg-gradient-to-tr from-cyan-400/25 via-blue-500/25 to-sky-400/20 blur-xl animate-glow-breathe pointer-events-none"
+                className="pointer-events-none absolute left-[52px] sm:left-[76px] md:left-[98px] -inset-y-1 right-0 rounded-full bg-gradient-to-r from-cyan-400/0 via-sky-400/15 to-indigo-400/0 opacity-0 group-hover/brand:opacity-100 blur-md transition-opacity duration-300"
               />
-              <div className="animate-mascot-float">
-                <div className="mascot-interactive">
-                  <BeamDropLogo />
-                </div>
+              <div className="relative flex items-center gap-1.5">
+                <span className="text-[16px] sm:text-[19px] font-extrabold tracking-[-0.03em] leading-none text-slate-900 dark:text-white dark:drop-shadow-[0_1px_10px_rgba(255,255,255,0.18)] transition-transform duration-300 group-hover/brand:translate-x-0.5">
+                  Six
+                  <span className="bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 dark:from-cyan-300 dark:via-sky-400 dark:to-indigo-400 bg-clip-text text-transparent animate-brand-gradient drop-shadow-[0_2px_10px_rgba(14,165,233,0.22)] dark:drop-shadow-[0_0_14px_rgba(56,189,248,0.45)]">
+                    drop
+                  </span>
+                </span>
               </div>
-            </div>
-
-            <div className="pl-[58px] sm:pl-[82px] md:pl-[104px]">
-              <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight block">
-                Beam<span className="bg-gradient-to-r from-blue-600 to-sky-500 dark:from-blue-400 dark:to-cyan-400 bg-clip-text text-transparent">Drop</span>
-              </span>
-              <p className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium leading-none hidden sm:block tracking-wide">
-                P2P Direct Transfer
+              <p className="relative mt-1 hidden sm:flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-sky-200/75 leading-none">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)]" />
+                <span>P2P Direct Transfer</span>
               </p>
             </div>
-          </div>
 
-          {/* Center Quick Room ID Pill (Desktop) */}
-          {isReady && myCode && (
-            <div className="hidden md:flex items-center p-1 rounded-full bg-[#e6eaf3]/90 dark:bg-white/[0.04] border border-slate-300/75 dark:border-white/[0.08] shadow-inner">
+            {/* Interactive Actions (Right) */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Live Device Status Pill */}
+              <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--lq-control)] border border-[var(--lq-control-rim)] text-[11px] font-medium text-slate-700 dark:text-neutral-200 shadow-xs transition-all">
+                <div className="relative flex h-2 w-2 items-center justify-center">
+                  {isConnected ? (
+                    <>
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-radar" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+                    </>
+                  ) : isConnecting ? (
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  ) : (
+                    <>
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/50 opacity-60 animate-radar" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+                    </>
+                  )}
+                </div>
+                <span>
+                  {isConnected
+                    ? connectedPeers.length === 1
+                      ? `Paired: ${connectedPeers[0]}`
+                      : `${connectedPeers.length} Connected`
+                    : isConnecting
+                    ? 'Connecting...'
+                    : isReady
+                    ? 'Ready to share'
+                    : 'Initializing...'}
+                </span>
+              </div>
+
+              <span className="hidden sm:block h-4 w-px bg-slate-400/30 dark:bg-white/15 mx-0.5" />
+
+              {/* Interactive Share / Invite Action */}
               <button
                 type="button"
-                onClick={handleCopyNavCode}
-                title="Copy your share code"
-                className="group/code flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#f8f9fc] hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-300/70 dark:border-white/[0.08] text-[11px] font-mono font-bold tracking-wider text-slate-800 dark:text-white transition-all active:scale-95 shadow-xs cursor-pointer"
+                onClick={handleCopyInvite}
+                className="group/btn relative overflow-hidden flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-white/[0.1] dark:hover:bg-white/[0.18] text-slate-700 hover:text-slate-900 dark:text-white dark:hover:text-white border border-white/85 dark:border-white/20 ring-1 ring-slate-200/60 dark:ring-white/10 text-xs font-semibold transition-all duration-200 active:scale-95 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.18)] cursor-pointer"
+                title="Copy auto-connect invite link"
               >
-                <span className="text-blue-600 dark:text-blue-400">#</span>
-                <span>{myCode}</span>
-                {copiedNavCode ? (
-                  <Check className="w-3 h-3 text-emerald-500 animate-pop" />
+                {copiedInvite ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-pop" />
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-300">Copied!</span>
+                  </>
                 ) : (
-                  <Copy className="w-3 h-3 text-slate-400 group-hover/code:text-blue-600 dark:text-neutral-400 dark:group-hover/code:text-sky-300 transition-colors" />
+                  <>
+                    <Share2 className="w-3.5 h-3.5 text-slate-500 group-hover/btn:text-slate-800 dark:text-slate-200 dark:group-hover/btn:text-white transition-all duration-200 group-hover/btn:-rotate-12" />
+                    <span className="hidden xs:inline">Invite Friend</span>
+                    <span className="xs:hidden">Invite</span>
+                  </>
                 )}
               </button>
+
+              {/* Theme Toggler */}
+              <AnimatedThemeToggler
+                theme={theme}
+                onThemeChange={setTheme}
+              />
             </div>
-          )}
-
-          {/* Interactive Actions (Right) */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Live Device Status Pill */}
-            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#e6eaf3]/90 dark:bg-white/[0.05] border border-slate-300/75 dark:border-white/[0.08] text-[11px] font-medium text-slate-700 dark:text-neutral-300 shadow-xs transition-all hover:bg-[#dce1ec] dark:hover:bg-white/[0.08]">
-              <div className="relative flex h-2 w-2 items-center justify-center">
-                {isConnected ? (
-                  <>
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-radar" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                  </>
-                ) : isConnecting ? (
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-                ) : (
-                  <>
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/50 opacity-60 animate-radar" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                  </>
-                )}
-              </div>
-              <span>
-                {isConnected 
-                  ? connectedPeers.length === 1
-                    ? `Paired: ${connectedPeers[0]}`
-                    : `${connectedPeers.length} Connected`
-                  : isConnecting 
-                  ? 'Connecting...' 
-                  : isReady 
-                  ? 'Discoverable' 
-                  : 'Initializing...'}
-              </span>
-            </div>
-
-            <span className="hidden sm:block h-4 w-px bg-slate-300/70 dark:bg-white/[0.1] mx-0.5" />
-
-            {/* Interactive Share / Invite Action */}
-            <button
-              type="button"
-              onClick={handleCopyInvite}
-              className="group/btn relative overflow-hidden flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white dark:from-blue-600/30 dark:to-sky-500/30 dark:hover:from-blue-600/45 dark:hover:to-sky-500/45 dark:text-blue-200 dark:hover:text-white border border-blue-500/40 dark:border-blue-500/35 text-xs font-semibold transition-all duration-200 active:scale-95 shadow-sm shadow-blue-600/25 dark:shadow-blue-600/20 hover:shadow-md hover:shadow-blue-600/30 dark:hover:shadow-blue-600/30 cursor-pointer"
-              title="Copy auto-connect invite link"
-            >
-              {copiedInvite ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-white dark:text-emerald-400 animate-pop" />
-                  <span className="font-semibold">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:-rotate-12" />
-                  <span className="hidden xs:inline">Invite Friend</span>
-                  <span className="xs:hidden">Invite</span>
-                </>
-              )}
-            </button>
-
-            {/* Theme Toggler */}
-            <AnimatedThemeToggler
-              theme={theme}
-              onThemeChange={setTheme}
-            />
-          </div>
+          </LiquiGlass>
         </div>
       </header>
 
@@ -364,7 +346,7 @@ export default function App() {
 
         {/* 3. Tab Content */}
         {activeTab === 'files' ? (
-          <div className="space-y-5 animate-in fade-in-50 duration-200">
+          <div key="tab-files" className="space-y-5 animate-tab-enter">
             {/* File Drop Section */}
             <DropZone
               isConnected={isConnected}
@@ -381,7 +363,7 @@ export default function App() {
             />
           </div>
         ) : (
-          <div className="animate-in fade-in-50 duration-200">
+          <div key="tab-text" className="animate-tab-enter">
             {/* Text & Clipboard Share Section */}
             <TextShare
               isConnected={isConnected}
@@ -394,14 +376,16 @@ export default function App() {
           </div>
         )}
 
-        {/* 4. SEO & About Section (Below the Fold) */}
-        <SeoContent />
       </main>
+
+      {/* 4. SEO & About Section (Below the Fold) */}
+      <SeoContent />
 
       {/* Footer */}
       <footer className="relative z-10 py-4 text-center text-[11px] text-slate-600 dark:text-neutral-600 border-t border-slate-300/70 dark:border-white/[0.04]">
         Files & text never touch a server • Direct Peer-to-Peer Transfer
       </footer>
     </div>
+    </LiquiThemeProvider>
   );
 }

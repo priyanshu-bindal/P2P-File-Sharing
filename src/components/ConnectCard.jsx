@@ -148,7 +148,7 @@ export function ConnectCard({
               <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/70 animate-radar" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
             </span>
-            <span>{isReady ? 'Discoverable' : 'Initializing...'}</span>
+            <span>{isReady ? 'Ready to share' : 'Initializing...'}</span>
           </div>
         )}
       </div>
@@ -198,10 +198,10 @@ export function ConnectCard({
             </span>
 
             <span
-              className={`relative z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
+              className={`relative z-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md transition-all duration-300 ${
                 copiedCode
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 scale-105'
-                  : 'bg-white/90 dark:bg-white/[0.08] group-hover/code:bg-blue-600 group-hover/code:text-white dark:group-hover/code:bg-blue-500 text-slate-700 dark:text-neutral-200 border border-slate-300/80 dark:border-white/[0.1] group-hover/code:border-transparent shadow-xs'
+                  ? 'bg-emerald-50/85 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-400/30 shadow-[0_4px_16px_-2px_rgba(16,185,129,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] scale-[1.02]'
+                  : 'bg-white/75 group-hover/code:bg-white/95 dark:bg-white/[0.08] dark:group-hover/code:bg-white/[0.15] text-slate-700 group-hover/code:text-slate-900 dark:text-white dark:group-hover/code:text-white border border-white/85 dark:border-white/15 ring-1 ring-slate-200/70 dark:ring-white/10 shadow-[0_4px_16px_-4px_rgba(148,163,184,0.28),inset_0_1px_1px_rgba(255,255,255,0.95)] dark:shadow-[0_4px_16px_-4px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.18)] group-hover/code:shadow-[0_6px_22px_-3px_rgba(148,163,184,0.38),inset_0_1px_1px_rgba(255,255,255,1)]'
               }`}
             >
               {copiedCode ? (
@@ -211,7 +211,7 @@ export function ConnectCard({
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy className="w-3.5 h-3.5 text-slate-500 group-hover/code:text-slate-800 dark:text-slate-200 dark:group-hover/code:text-white transition-colors" />
                   <span>Copy</span>
                 </>
               )}
@@ -223,16 +223,16 @@ export function ConnectCard({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#e4e8f2] hover:bg-[#d8dfed] dark:bg-white/[0.05] dark:hover:bg-white/[0.09] text-slate-700 dark:text-neutral-200 text-xs font-medium transition-all duration-200 active:scale-[0.98] border border-slate-300/75 dark:border-white/[0.08] cursor-pointer"
+              className="group/link flex items-center justify-center gap-1.5 py-2 px-4 rounded-full bg-white/70 hover:bg-white/90 dark:bg-white/[0.07] dark:hover:bg-white/[0.13] backdrop-blur-md text-slate-700 hover:text-slate-900 dark:text-white dark:hover:text-white text-xs font-semibold transition-all duration-300 active:scale-[0.98] border border-white/85 dark:border-white/15 ring-1 ring-slate-200/75 dark:ring-white/10 shadow-[0_4px_20px_-4px_rgba(148,163,184,0.26),inset_0_1px_1px_rgba(255,255,255,0.95)] dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.15)] hover:shadow-[0_8px_24px_-4px_rgba(148,163,184,0.36),inset_0_1px_1px_rgba(255,255,255,1)] cursor-pointer"
             >
               {copiedLink ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-500 animate-pop" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Link Copied</span>
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-pop" />
+                  <span className="text-emerald-700 dark:text-emerald-300 font-semibold">Link Copied</span>
                 </>
               ) : (
                 <>
-                  <Link2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <Link2 className="w-3.5 h-3.5 text-slate-500 group-hover/link:text-slate-800 dark:text-slate-200 dark:group-hover/link:text-white transition-colors" />
                   <span>Copy Invite Link</span>
                 </>
               )}
@@ -241,10 +241,10 @@ export function ConnectCard({
             <button
               type="button"
               onClick={() => setShowQr((p) => !p)}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-medium transition-all duration-200 active:scale-[0.98] cursor-pointer border ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-4 rounded-full text-xs font-semibold backdrop-blur-md transition-all duration-300 active:scale-[0.98] cursor-pointer border ${
                 showQr
-                  ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-600/25'
-                  : 'bg-[#e4e8f2] hover:bg-[#d8dfed] dark:bg-white/[0.05] dark:hover:bg-white/[0.09] text-slate-700 dark:text-neutral-200 border-slate-300/75 dark:border-white/[0.08]'
+                  ? 'bg-slate-800/90 text-white border-slate-700/80 shadow-[0_4px_18px_-3px_rgba(30,41,59,0.28),inset_0_1px_1px_rgba(255,255,255,0.2)] dark:bg-white/20 dark:border-white/30'
+                  : 'bg-white/70 hover:bg-white/90 dark:bg-white/[0.07] dark:hover:bg-white/[0.13] text-slate-700 hover:text-slate-900 dark:text-white dark:hover:text-white border-white/85 dark:border-white/15 ring-1 ring-slate-200/75 dark:ring-white/10 shadow-[0_4px_20px_-4px_rgba(148,163,184,0.26),inset_0_1px_1px_rgba(255,255,255,0.95)] dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.15)]'
               }`}
             >
               <QrCode className="w-3.5 h-3.5" />
@@ -335,7 +335,7 @@ export function ConnectCard({
 
       {/* Smooth QR Code Drawer */}
       {showQr && (
-        <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center gap-3 animate-in fade-in-0 slide-in-from-top-2 duration-300">
+        <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center gap-3 animate-drawer-enter">
           <div className="relative group/qr">
             <div
               aria-hidden="true"

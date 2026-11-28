@@ -28,7 +28,7 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
   return (
     <div
       {...spotlight}
-      className="group relative aesthetic-card bg-[#f5f7fb] dark:bg-[#0c0c11] border border-slate-300/80 dark:border-white/[0.1] hover:border-blue-500/40 dark:hover:border-blue-400/40 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 transition-all duration-200 shadow-xs dark:shadow-md hover:shadow-md dark:hover:shadow-blue-950/20 animate-in fade-in-0 slide-in-from-bottom-1 hover:-translate-y-0.5"
+      className="group relative aesthetic-card bg-[#f5f7fb] dark:bg-[#0c0c11] border border-slate-300/80 dark:border-white/[0.1] hover:border-blue-500/40 dark:hover:border-blue-400/40 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 transition-all duration-200 shadow-xs dark:shadow-md hover:shadow-md dark:hover:shadow-blue-950/20 animate-card-enter hover:-translate-y-0.5"
     >
       <div className="flex items-center justify-between gap-3">
         {/* File Details (Left) */}
