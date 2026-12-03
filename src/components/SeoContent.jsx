@@ -1,233 +1,209 @@
-import React, { useState } from 'react';
-import {
-  Zap,
-  ShieldCheck,
-  Infinity as InfinityIcon,
-  Smartphone,
-  Lock,
-  Cpu,
-  HelpCircle,
-  ChevronDown,
-} from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Plus } from 'lucide-react';
+import { HOW_IT_WORKS_STEPS, FEATURE_ITEMS, FAQ_ITEMS } from '../data/helpContent';
 
-const CARD_SURFACE_CLASS =
-  'rounded-[14px] bg-[#f5f7fb] dark:bg-[#0c0c14] border border-slate-300/80 dark:border-white/[0.08] shadow-xs';
+/**
+ * Observe once when an element enters the viewport for lightweight sequential reveal.
+ */
+function useRevealOnView(ref) {
+  const [revealed, setRevealed] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  });
 
-const SECTION_HEADING_CLASS =
-  'flex items-center gap-2 text-left text-[13px] font-semibold uppercase tracking-[0.06em] text-slate-900 dark:text-white';
+  useEffect(() => {
+    if (revealed) return;
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      const timer = setTimeout(() => setRevealed(true), 0);
+      return () => clearTimeout(timer);
+    }
 
-const HOW_TO_STEPS = [
-  {
-    step: 1,
-    badgeClass: 'bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400',
-    title: 'Connect Devices',
-    description: (
-      <>
-        Open Sixdrop on both devices. Enter the 6-character code, scan the QR code, or share the{' '}
-        <strong>Invite Friend</strong> link to pair.
-      </>
-    ),
-  },
-  {
-    step: 2,
-    badgeClass: 'bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
-    title: 'Share Any File',
-    description: (
-      <>
-        On the <strong>Files Transfer</strong> tab, drag &amp; drop or select any photo, video, or
-        document to send it straight to the other device.
-      </>
-    ),
-  },
-  {
-    step: 3,
-    badgeClass: 'bg-cyan-100 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-    title: 'Share Text & Links',
-    description: (
-      <>
-        Switch to <strong>Text &amp; Clipboard</strong>, paste any message, URL, or code snippet,
-        and send it for one-tap copying on the other screen.
-      </>
-    ),
-  },
-];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
 
-const WHY_P2P_CARDS = [
-  {
-    icon: Zap,
-    iconBoxClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    title: 'Zero Upload Lag',
-    description:
-      'Traditional cloud tools make you upload 100% of the file before your friend can start downloading. Sixdrop streams chunks immediately as they are read.',
-  },
-  {
-    icon: Lock,
-    iconBoxClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-    title: 'Total Privacy by Design',
-    description:
-      'Your data stays strictly between peer devices. We do not store, scan, log, or inspect your files, documents, or clipboard contents.',
-  },
-  {
-    icon: InfinityIcon,
-    iconBoxClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-    title: 'No File Size Limits',
-    description:
-      'Transfer gigabytes of RAW photos, 4K videos, database backups, or ZIP archives without paying for storage plans or hitting arbitrary file caps.',
-  },
-  {
-    icon: Smartphone,
-    iconBoxClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    title: 'Universal Cross-Platform',
-    description:
-      'Works seamlessly between iOS, Android, macOS, Windows, and Linux. No apps or drivers required—just open your favorite web browser.',
-  },
-];
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, revealed]);
 
-const FAQ_ITEMS = [
-  {
-    question: 'Are my files stored on your servers?',
-    answer:
-      'No. Sixdrop uses WebRTC (Web Real-Time Communication) to pipe files directly from sender to receiver. The signaling server is only used to exchange connection metadata to initiate the connection; the actual payload never touches our servers.',
-  },
-  {
-    question: 'Do devices need to be on the same Wi-Fi network?',
-    answer:
-      'No. While sharing over the same local Wi-Fi router yields the fastest speeds, Sixdrop pairs peers across different Wi-Fi networks, mobile data (5G/4G), or separate continents.',
-  },
-  {
-    question: 'Can I share clipboard text and code snippets?',
-    answer: (
-      <>
-        Yes! Switch to the <strong>Text &amp; Clipboard</strong> tab to quickly pass URLs,
-        verification codes, notes, or long code blocks between your phone and laptop without
-        sending messages to yourself on third-party chat apps.
-      </>
-    ),
-  },
-];
+  return revealed;
+}
 
 export function SeoContent() {
-  const [openFaqs, setOpenFaqs] = useState({});
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const stepsRef = useRef(null);
+  const stepsVisible = useRevealOnView(stepsRef);
 
   const toggleFaq = (index) => {
-    setOpenFaqs((prev) => ({ ...prev, [index]: !prev[index] }));
+    const next = openFaqIndex === index ? null : index;
+    setOpenFaqIndex(next);
+    if (next !== null && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sixdrop:faq-expand', { detail: { index: next } }));
+    }
   };
 
   return (
     <section
-      aria-label="About Sixdrop P2P File and Text Transfer"
-      className="relative z-10 w-full max-w-[960px] mx-auto px-4 sm:px-6 pt-8 pb-12 border-t border-slate-300/70 dark:border-white/[0.08] text-slate-700 dark:text-neutral-300 flex flex-col gap-12"
+      aria-label="About Sixdrop"
+      className="relative z-10 w-full max-w-[860px] mx-auto px-4 sm:px-6 pt-8 pb-14 border-t border-slate-200/80 dark:border-[#252A33]/70 text-slate-700 dark:text-[#9CA3AF] flex flex-col gap-12 sm:gap-14"
     >
-      {/* Intro Header */}
-      <div className="w-full max-w-[680px] mx-auto flex flex-col items-center text-center gap-3">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-100/80 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-300/70 dark:border-blue-500/20">
-          <Zap className="w-3 h-3" />
-          <span>Zero-Server Architecture</span>
+      {/* 1. Compact Introduction & Three-Step Visual Guide */}
+      <div id="how-it-works" ref={stepsRef} className="scroll-mt-24 flex flex-col gap-7 sm:gap-8">
+        <div className="text-center max-w-md mx-auto">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.025em] text-slate-900 dark:text-[#F5F6FA]">
+            Sharing, simplified.
+          </h2>
+          <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-[#9CA3AF]">
+            Send files and text directly between your devices.
+          </p>
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-[1.2] text-balance text-slate-900 dark:text-white">
-          Instant P2P File &amp; Text Sharing Online (No Uploads, Zero Lag)
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-400 max-w-[600px] leading-[1.6]">
-          Sixdrop establishes an encrypted, direct WebRTC data channel between browsers.
-          Transfer files, photos, videos, clipboard text, and code snippets at local network speeds
-          with zero cloud uploads.
-        </p>
-      </div>
 
-      {/* How to Use */}
-      <div className="flex flex-col gap-4">
-        <h2 className={SECTION_HEADING_CLASS}>
-          <Cpu className="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0" />
-          <span>How to Use Sixdrop</span>
-        </h2>
-        <div className="grid grid-cols-1 min-[720px]:grid-cols-3 gap-4 items-stretch">
-          {HOW_TO_STEPS.map(({ step, badgeClass, title, description }) => (
+        {/* Three-Step Horizontal Guide with Animated Dotted Connector */}
+        <div className="relative grid grid-cols-3 gap-2 sm:gap-6 items-start">
+          {/* Subtle animated dotted line connecting the 3 step icons */}
+          <div
+            aria-hidden="true"
+            className="sixdrop-dotted-connector pointer-events-none absolute top-[21px] sm:top-[23px] left-[16.666%] right-[16.666%] h-px"
+          />
+
+          {HOW_IT_WORKS_STEPS.map(({ step, label, shortLabel, description, icon: Icon }, idx) => (
             <div
               key={step}
-              className={`${CARD_SURFACE_CLASS} group p-5 flex flex-col gap-3 transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-slate-400/80 dark:hover:border-white/[0.16]`}
+              className="group relative flex flex-col items-center text-center px-1"
+              style={{
+                opacity: stepsVisible ? 1 : 0,
+                transform: stepsVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 10px, 0)',
+                transition: `opacity 240ms cubic-bezier(0.16, 1, 0.3, 1) ${idx * 85}ms, transform 240ms cubic-bezier(0.16, 1, 0.3, 1) ${idx * 85}ms`,
+              }}
             >
-              <div
-                className={`w-7 h-7 rounded-xl ${badgeClass} flex items-center justify-center font-bold text-xs shrink-0 transition-transform duration-200 group-hover:scale-110`}
-              >
-                {step}
+              {/* Step Icon Node */}
+              <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white dark:bg-[#171A21] border border-slate-200/90 dark:border-[#252A33] shadow-xs dark:shadow-none flex items-center justify-center text-blue-600 dark:text-[#5295FF] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-blue-400/60 dark:group-hover:border-[#5295FF]/40">
+                <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-900 dark:bg-[#F5F6FA] text-white dark:text-[#08090B] text-[9px] font-bold flex items-center justify-center leading-none">
+                  {step}
+                </span>
               </div>
-              <div className="flex flex-col gap-2">
-                <h3 className="text-[15px] font-semibold leading-snug text-slate-900 dark:text-white">
-                  {title}
-                </h3>
-                <p className="text-[14px] leading-[1.55] text-slate-600 dark:text-neutral-400">
-                  {description}
-                </p>
-              </div>
+
+              <h3 className="mt-3 text-[12px] sm:text-[13px] font-semibold text-slate-900 dark:text-[#F5F6FA] leading-tight">
+                <span className="sm:hidden">{shortLabel}</span>
+                <span className="hidden sm:inline">{label}</span>
+              </h3>
+              <p className="mt-1 text-[11px] sm:text-xs text-slate-600 dark:text-[#9CA3AF] leading-snug max-w-[190px]">
+                {description}
+              </p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Why Choose Direct P2P */}
-      <div className="flex flex-col gap-4">
-        <h2 className={SECTION_HEADING_CLASS}>
-          <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>Why Direct P2P Over Cloud Storage?</span>
+      {/* 2. Compact Feature Strip */}
+      <div id="benefits-section" className="scroll-mt-24 flex flex-col gap-4">
+        <h2 className="text-sm sm:text-[15px] font-semibold tracking-[-0.015em] text-slate-900 dark:text-[#F5F6FA]">
+          Designed for simplicity.
         </h2>
-        <div className="grid grid-cols-1 min-[720px]:grid-cols-2 gap-4 items-stretch">
-          {WHY_P2P_CARDS.map(({ icon: Icon, iconBoxClass, title, description }) => (
-            <div
-              key={title}
-              className={`${CARD_SURFACE_CLASS} group p-5 flex items-start gap-4 transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-slate-400/80 dark:hover:border-white/[0.16]`}
-            >
+
+        <div className="grid grid-cols-2 md:grid-cols-4 rounded-2xl border border-slate-200/90 dark:border-[#252A33] bg-white/70 dark:bg-[#111318]/80 overflow-hidden">
+          {FEATURE_ITEMS.map(({ icon: Icon, title, description }, idx) => {
+            const isTopRowMobile = idx < 2;
+            const isLeftColMobile = idx % 2 === 0;
+            const isLastDesktop = idx === FEATURE_ITEMS.length - 1;
+
+            return (
               <div
-                className={`w-9 h-9 rounded-xl ${iconBoxClass} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110`}
+                key={title}
+                className={`group p-3.5 sm:p-4 flex flex-col gap-2 transition-colors duration-150 hover:bg-slate-50/90 dark:hover:bg-[#171A21]/70 ${
+                  isTopRowMobile ? 'border-b md:border-b-0' : ''
+                } ${
+                  isLeftColMobile ? 'border-r' : 'md:border-r'
+                } ${
+                  isLastDesktop ? 'md:border-r-0' : ''
+                } border-slate-200/80 dark:border-[#252A33]`}
               >
-                <Icon className="w-4 h-4" />
-              </div>
-              <div className="flex flex-col gap-1.5 min-w-0">
-                <h3 className="text-[15px] font-semibold leading-snug text-slate-900 dark:text-white">
-                  {title}
-                </h3>
-                <p className="text-[14px] leading-[1.55] text-slate-600 dark:text-neutral-400">
+                <div className="flex items-center gap-2">
+                  <Icon className="w-4 h-4 text-slate-500 dark:text-[#9CA3AF] group-hover:text-blue-600 dark:group-hover:text-[#5295FF] transition-[color,transform] duration-150 group-hover:scale-105 shrink-0" />
+                  <h3 className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-[#F5F6FA] leading-tight">
+                    {title}
+                  </h3>
+                </div>
+                <p className="text-[11px] sm:text-xs text-slate-600 dark:text-[#9CA3AF] leading-snug">
                   {description}
                 </p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* SEO FAQ Section */}
-      <div className="flex flex-col gap-4">
-        <h2 className={SECTION_HEADING_CLASS}>
-          <HelpCircle className="w-4 h-4 text-cyan-500 shrink-0" />
-          <span>Frequently Asked Questions</span>
-        </h2>
-        <div className="flex flex-col gap-2">
+      {/* 3. Compact, Premium FAQ Card */}
+      <div
+        id="faq"
+        className="scroll-mt-24 w-full max-w-[860px] mx-auto rounded-[20px] sm:rounded-[22px] bg-white/80 dark:bg-[#111318]/90 border border-slate-200/90 dark:border-[#252A33] shadow-[0_8px_28px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.35)] overflow-hidden"
+      >
+        <div className="px-4 pt-5 pb-3.5 sm:px-7 sm:pt-6 sm:pb-4">
+          <h2 className="text-base sm:text-lg font-semibold tracking-[-0.02em] text-slate-900 dark:text-[#F5F6FA]">
+            Good to know
+          </h2>
+          <p className="mt-1 text-xs sm:text-[13px] text-slate-500 dark:text-[#9CA3AF]">
+            Short answers to common questions.
+          </p>
+        </div>
+
+        <div className="border-t border-slate-200/80 dark:border-[#252A33] divide-y divide-slate-200/80 dark:divide-[#252A33]">
           {FAQ_ITEMS.map(({ question, answer }, index) => {
-            const isOpen = !!openFaqs[index];
+            const isOpen = openFaqIndex === index;
+            const buttonId = `faq-trigger-${index}`;
+            const panelId = `faq-panel-${index}`;
+
             return (
               <div
                 key={question}
-                className={`${CARD_SURFACE_CLASS} px-5 py-[14px] hover:border-slate-400/90 dark:hover:border-white/[0.18] transition-colors duration-150`}
+                className={`transition-colors duration-150 ${
+                  isOpen
+                    ? 'bg-slate-50/70 dark:bg-[#171A21]/55'
+                    : 'hover:bg-slate-50/85 dark:hover:bg-[#171A21]/45'
+                }`}
               >
                 <button
+                  id={buttonId}
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={panelId}
                   onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between gap-4 text-left text-[15px] font-medium text-slate-900 dark:text-white cursor-pointer"
+                  className="group w-full px-4 py-3.5 sm:px-7 sm:py-4 flex items-center justify-between gap-4 text-left text-[13.5px] sm:text-[14.5px] font-medium text-slate-900 dark:text-[#F5F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-[#5295FF] cursor-pointer select-none"
                 >
-                  <span>{question}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 dark:text-neutral-400 shrink-0 transition-transform duration-150 ease-out ${
-                      isOpen ? 'rotate-180' : ''
+                  <span className="leading-snug">{question}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center shrink-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      isOpen
+                        ? 'bg-blue-50 border-blue-200/80 text-blue-600 dark:bg-[#5295FF]/15 dark:border-[#5295FF]/35 dark:text-[#5295FF]'
+                        : 'bg-slate-100/90 border-slate-200/80 text-slate-500 group-hover:bg-white group-hover:text-slate-700 dark:bg-[#171A21] dark:border-[#252A33] dark:text-[#9CA3AF] dark:group-hover:bg-[#222732] dark:group-hover:border-[#323946] dark:group-hover:text-[#F5F6FA]'
                     }`}
-                  />
+                  >
+                    <Plus
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        isOpen ? 'rotate-45' : 'rotate-0'
+                      }`}
+                    />
+                  </span>
                 </button>
                 <div
-                  className={`grid transition-[grid-template-rows] duration-150 ease-out ${
-                    isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="pt-3 text-[14px] leading-[1.55] text-slate-600 dark:text-neutral-400">
+                    <p className="px-4 pb-4 sm:px-7 sm:pb-5 pr-12 sm:pr-16 text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-[#9CA3AF]">
                       {answer}
                     </p>
                   </div>

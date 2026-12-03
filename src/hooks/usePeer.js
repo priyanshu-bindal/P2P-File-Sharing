@@ -8,6 +8,25 @@ const Peer = PeerModule.Peer || PeerModule.default || PeerModule;
 const PEER_PREFIX = 'p2p-drop-';
 const CHUNK_SIZE = 16 * 1024; // 16 KB chunks as specified
 const MAX_BUFFERED_AMOUNT = 64 * 1024; // 64 KB backpressure limit
+const IMAGE_EXTENSION_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
+
+/** Check whether a File is an image suitable for thumbnail preview. */
+function isImageFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return Boolean(file.name && IMAGE_EXTENSION_RE.test(file.name));
+}
+
+/** Revoke any object URLs associated with a transfer entry. */
+function revokeTransferUrls(transfer) {
+  if (!transfer) return;
+  if (transfer.downloadUrl) {
+    URL.revokeObjectURL(transfer.downloadUrl);
+  }
+  if (transfer.previewUrl) {
+    URL.revokeObjectURL(transfer.previewUrl);
+  }
+}
 
 /**
  * Backpressure handler: pauses if data channel buffer is high, awaits 'bufferedamountlow'
@@ -74,6 +93,7 @@ export function usePeer() {
   const cancelledTransfersRef = useRef(new Set());
   const receivingBuffersRef = useRef(new Map());
   const autoConnectAttemptedRef = useRef(false);
+  const transfersRef = useRef(transfers);
 
   // Sequential Send Queue
   const sendQueueRef = useRef([]);
@@ -83,6 +103,10 @@ export function usePeer() {
   useEffect(() => {
     myCodeRef.current = myCode;
   }, [myCode]);
+
+  useEffect(() => {
+    transfersRef.current = transfers;
+  }, [transfers]);
 
   // Extract clean 6-char code from full PeerJS ID
   const extractCode = useCallback((peerId) => {
@@ -629,6 +653,14 @@ export function usePeer() {
 
       const newTransfers = fileList.map((file) => {
         const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+        let previewUrl = null;
+        if (isImageFile(file)) {
+          try {
+            previewUrl = URL.createObjectURL(file);
+          } catch (_urlErr) {
+            previewUrl = null;
+          }
+        }
         return {
           id: fileId,
           name: file.name,
@@ -642,6 +674,7 @@ export function usePeer() {
           speed: 0,
           recipientCount: recipientCodes.length,
           recipientCodes,
+          previewUrl,
           _file: file,
         };
       });
@@ -765,16 +798,12 @@ export function usePeer() {
     };
   }, [myCode]);
 
-  // Clean up Object URLs when component unmounts
+  // Clean up Object URLs when hook unmounts
   useEffect(() => {
     return () => {
-      transfers.forEach((t) => {
-        if (t.downloadUrl) {
-          URL.revokeObjectURL(t.downloadUrl);
-        }
-      });
+      transfersRef.current.forEach(revokeTransferUrls);
     };
-  }, [transfers]);
+  }, []);
 
   const shareableUrl =
     typeof window !== 'undefined'
@@ -786,8 +815,8 @@ export function usePeer() {
   const clearCompletedTransfers = useCallback(() => {
     setTransfers((prev) => {
       prev.forEach((t) => {
-        if ((t.status === 'completed' || t.status === 'cancelled' || t.status === 'failed') && t.downloadUrl) {
-          URL.revokeObjectURL(t.downloadUrl);
+        if (t.status === 'completed' || t.status === 'cancelled' || t.status === 'failed') {
+          revokeTransferUrls(t);
         }
       });
       return prev.filter((t) => t.status === 'sending' || t.status === 'receiving' || t.status === 'pending');
@@ -797,9 +826,7 @@ export function usePeer() {
   const removeTransfer = useCallback((transferId) => {
     setTransfers((prev) => {
       const target = prev.find((t) => t.id === transferId);
-      if (target?.downloadUrl) {
-        URL.revokeObjectURL(target.downloadUrl);
-      }
+      revokeTransferUrls(target);
       return prev.filter((t) => t.id !== transferId);
     });
   }, []);

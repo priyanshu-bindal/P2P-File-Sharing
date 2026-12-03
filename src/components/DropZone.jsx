@@ -1,11 +1,90 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { UploadCloud } from 'lucide-react';
 import { useCardSpotlight } from '../hooks/useCardSpotlight';
+import { MobileFileSheet } from './MobileFileSheet';
+
+const MOBILE_WIDTH_QUERY = '(max-width: 767px)';
+const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)';
+const DUPLICATE_WINDOW_MS = 400;
+
+/**
+ * Detect mobile viewports and touch-primary layouts (phones & tablets),
+ * while preserving the desktop picker on mouse/trackpad and touch laptops.
+ */
+function useIsMobileSheetLayout() {
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return (
+      window.matchMedia(MOBILE_WIDTH_QUERY).matches ||
+      window.matchMedia(TOUCH_ONLY_QUERY).matches
+    );
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const widthMql = window.matchMedia(MOBILE_WIDTH_QUERY);
+    const touchMql = window.matchMedia(TOUCH_ONLY_QUERY);
+
+    const update = () => {
+      setIsMobile(widthMql.matches || touchMql.matches);
+    };
+
+    update();
+    widthMql.addEventListener?.('change', update);
+    touchMql.addEventListener?.('change', update);
+    return () => {
+      widthMql.removeEventListener?.('change', update);
+      touchMql.removeEventListener?.('change', update);
+    };
+  }, []);
+
+  return isMobile;
+}
 
 export function DropZone({ isConnected, connectedPeersCount = 0, onSendFiles }) {
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [prevCanShowSheet, setPrevCanShowSheet] = useState(false);
+
   const fileInputRef = useRef(null);
+  const mediaInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const pickerLockRef = useRef(false);
+  const pickerLockTimerRef = useRef(null);
+  const lastSelectionRef = useRef({ signature: '', time: 0 });
+
+  const isMobileLayout = useIsMobileSheetLayout();
   const spotlight = useCardSpotlight({ tilt: isConnected, maxTilt: 1.5 });
+
+  const canShowSheet = isConnected && isMobileLayout;
+  if (canShowSheet !== prevCanShowSheet) {
+    setPrevCanShowSheet(canShowSheet);
+    if (!canShowSheet && isSheetOpen) {
+      setIsSheetOpen(false);
+    }
+  }
+
+  const releasePickerLock = useCallback(() => {
+    pickerLockRef.current = false;
+    clearTimeout(pickerLockTimerRef.current);
+  }, []);
+
+  // Reset picker lock gracefully if user cancels native picker (cancel event or window focus)
+  useEffect(() => {
+    const inputs = [fileInputRef.current, mediaInputRef.current, cameraInputRef.current].filter(Boolean);
+    const handleCancelOrFocus = () => {
+      releasePickerLock();
+    };
+
+    inputs.forEach((input) => input.addEventListener('cancel', handleCancelOrFocus));
+    window.addEventListener('focus', handleCancelOrFocus);
+
+    return () => {
+      inputs.forEach((input) => input.removeEventListener('cancel', handleCancelOrFocus));
+      window.removeEventListener('focus', handleCancelOrFocus);
+      clearTimeout(pickerLockTimerRef.current);
+    };
+  }, [releasePickerLock]);
 
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -27,26 +106,115 @@ export function DropZone({ isConnected, connectedPeersCount = 0, onSendFiles }) 
     }
   };
 
-  const handleFileInputChange = (e) => {
-    if (e.target.files?.length > 0) {
-      onSendFiles(e.target.files);
+  const handleFileInputChange = useCallback(
+    (e) => {
+      releasePickerLock();
+      const fileList = e.target.files;
+      if (!fileList || fileList.length === 0) {
+        return;
+      }
+
+      const files = Array.from(fileList);
       e.target.value = '';
+
+      // Guard against duplicate change events fired by certain mobile browsers/WebViews
+      const signature = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|');
+      const now = performance.now();
+      if (
+        signature === lastSelectionRef.current.signature &&
+        now - lastSelectionRef.current.time < DUPLICATE_WINDOW_MS
+      ) {
+        return;
+      }
+      lastSelectionRef.current = { signature, time: now };
+
+      setIsSheetOpen(false);
+      onSendFiles(files);
+    },
+    [onSendFiles, releasePickerLock]
+  );
+
+  // Trigger a specific native input synchronously within the user's tap/click gesture
+  const triggerInputPicker = useCallback(
+    (inputRef) => {
+      if (!isConnected || pickerLockRef.current) return;
+      pickerLockRef.current = true;
+      clearTimeout(pickerLockTimerRef.current);
+      pickerLockTimerRef.current = setTimeout(() => {
+        pickerLockRef.current = false;
+      }, 800);
+
+      inputRef.current?.click();
+    },
+    [isConnected]
+  );
+
+  const handleTriggerDropZone = useCallback(() => {
+    if (!isConnected) return;
+    if (isMobileLayout) {
+      setIsSheetOpen(true);
+    } else {
+      triggerInputPicker(fileInputRef);
     }
+  }, [isConnected, isMobileLayout, triggerInputPicker]);
+
+  const handleDropZoneKeyDown = (e) => {
+    if (!isConnected || e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleTriggerDropZone();
+    }
+  };
+
+  const handleBrowseClick = (e) => {
+    e.stopPropagation();
+    handleTriggerDropZone();
   };
 
   return (
     <div className="w-full">
+      {/* General files input (shared by Desktop browse and Mobile "Browse Files") */}
       <input
         ref={fileInputRef}
         type="file"
         multiple
         onChange={handleFileInputChange}
         className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+
+      {/* Mobile Photos & Videos native gallery input */}
+      <input
+        ref={mediaInputRef}
+        type="file"
+        accept="image/*,video/*"
+        multiple
+        onChange={handleFileInputChange}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+
+      {/* Mobile Camera capture input */}
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileInputChange}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
       />
 
       <div
         {...(isConnected ? spotlight : {})}
-        onClick={() => isConnected && fileInputRef.current?.click()}
+        role={isConnected ? 'button' : undefined}
+        tabIndex={isConnected ? 0 : undefined}
+        aria-label={isConnected ? 'Select or drop files to share' : undefined}
+        onClick={handleTriggerDropZone}
+        onKeyDown={handleDropZoneKeyDown}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -80,19 +248,50 @@ export function DropZone({ isConnected, connectedPeersCount = 0, onSendFiles }) 
               ) : isDragOver ? (
                 'Release files to transfer'
               ) : connectedPeersCount > 1 ? (
-                <>Drop files to send to all <span className="text-blue-600 dark:text-blue-400">{connectedPeersCount} devices</span> or <span className="underline underline-offset-2">browse</span></>
+                <>
+                  Drop files to send to all{' '}
+                  <span className="text-blue-600 dark:text-blue-400">{connectedPeersCount} devices</span> or{' '}
+                  <button
+                    type="button"
+                    onClick={handleBrowseClick}
+                    className="text-blue-600 dark:text-blue-400 underline underline-offset-2 cursor-pointer font-semibold"
+                  >
+                    browse
+                  </button>
+                </>
               ) : (
-                <>Drop files here or <span className="text-blue-600 dark:text-blue-400 underline underline-offset-2">browse</span></>
+                <>
+                  Drop files here or{' '}
+                  <button
+                    type="button"
+                    onClick={handleBrowseClick}
+                    className="text-blue-600 dark:text-blue-400 underline underline-offset-2 cursor-pointer font-semibold"
+                  >
+                    browse
+                  </button>
+                </>
               )}
             </p>
             <p className="text-[11px] text-slate-600 dark:text-neutral-500 leading-tight mt-0.5">
               {!isConnected
-                ? 'Share your code or enter a friend\'s code above'
+                ? "Share your code or enter a friend's code above"
                 : 'Direct peer-to-peer stream • Any file size'}
             </p>
           </div>
         </div>
       </div>
+
+      {/* Mobile Native-Like File & Photo Bottom Sheet */}
+      {isMobileLayout && (
+        <MobileFileSheet
+          isOpen={isSheetOpen}
+          onClose={() => setIsSheetOpen(false)}
+          onSelectPhotos={() => triggerInputPicker(mediaInputRef)}
+          onSelectFiles={() => triggerInputPicker(fileInputRef)}
+          onSelectCamera={() => triggerInputPicker(cameraInputRef)}
+          connectedPeersCount={connectedPeersCount}
+        />
+      )}
     </div>
   );
 }

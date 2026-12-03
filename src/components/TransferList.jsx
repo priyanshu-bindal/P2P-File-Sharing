@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Download, 
   Upload, 
@@ -13,7 +13,10 @@ import {
 import { formatBytes, formatSpeed, formatETA, sanitizeFileName } from '../utils/formatters';
 import { useCardSpotlight } from '../hooks/useCardSpotlight';
 
+const IMAGE_NAME_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
+
 function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
+  const [thumbFailed, setThumbFailed] = useState(false);
   const spotlight = useCardSpotlight({ tilt: false });
   const isSender = transfer.direction === 'send';
   const isCompleted = transfer.status === 'completed';
@@ -22,8 +25,32 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
   const isActive = transfer.status === 'sending' || transfer.status === 'receiving';
   const isPending = transfer.status === 'pending';
 
+  const isImage = Boolean(
+    transfer.mimeType?.startsWith('image/') ||
+      (transfer.name && IMAGE_NAME_RE.test(transfer.name))
+  );
+  const thumbnailUrl = !thumbFailed
+    ? transfer.previewUrl || (isImage && isCompleted ? transfer.downloadUrl : null)
+    : null;
+
   const remainingBytes = Math.max(0, transfer.totalBytes - transfer.bytesTransferred);
   const etaText = isActive ? formatETA(remainingBytes, transfer.speed) : '';
+
+  const renderStatusIcon = (sizeClass = 'w-4 h-4') => {
+    if (isCompleted) return <Check className={`${sizeClass} stroke-[2.5] animate-pop`} />;
+    if (isCancelled) return <XCircle className={`${sizeClass} animate-pop`} />;
+    if (isFailed) return <AlertOctagon className={`${sizeClass} animate-pop`} />;
+    if (isSender) return <Upload className={`${sizeClass} animate-pulse`} />;
+    return <Download className={`${sizeClass} animate-pulse`} />;
+  };
+
+  const statusToneClass = isCompleted
+    ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20'
+    : isCancelled || isFailed
+    ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-500/20'
+    : isSender
+    ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-500/20'
+    : 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-200 dark:border-cyan-500/20';
 
   return (
     <div
@@ -33,30 +60,37 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
       <div className="flex items-center justify-between gap-3">
         {/* File Details (Left) */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          {/* Status Icon */}
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
-              isCompleted
-                ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20'
-                : isCancelled || isFailed
-                ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20'
-                : isSender
-                ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20'
-                : 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/20'
-            }`}
-          >
-            {isCompleted ? (
-              <Check className="w-4 h-4 stroke-[2.5] animate-pop" />
-            ) : isCancelled ? (
-              <XCircle className="w-4 h-4 animate-pop" />
-            ) : isFailed ? (
-              <AlertOctagon className="w-4 h-4 animate-pop" />
-            ) : isSender ? (
-              <Upload className="w-4 h-4 animate-pulse" />
-            ) : (
-              <Download className="w-4 h-4 animate-pulse" />
-            )}
-          </div>
+          {/* Image Thumbnail or Status Icon */}
+          {thumbnailUrl ? (
+            <div className="relative w-9 h-9 rounded-lg flex-shrink-0 border border-slate-200/80 dark:border-white/[0.12] bg-slate-100 dark:bg-white/[0.04]">
+              <img
+                src={thumbnailUrl}
+                alt={transfer.name}
+                loading="lazy"
+                onError={() => setThumbFailed(true)}
+                className="w-full h-full object-cover rounded-[7px]"
+              />
+              <span
+                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border flex items-center justify-center shadow-xs ${
+                  isCompleted
+                    ? 'bg-emerald-500 text-white border-white dark:border-[#0c0c11]'
+                    : isCancelled || isFailed
+                    ? 'bg-rose-500 text-white border-white dark:border-[#0c0c11]'
+                    : isSender
+                    ? 'bg-blue-600 text-white border-white dark:border-[#0c0c11]'
+                    : 'bg-cyan-500 text-white border-white dark:border-[#0c0c11]'
+                }`}
+              >
+                {renderStatusIcon('w-2.5 h-2.5')}
+              </span>
+            </div>
+          ) : (
+            <div
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors ${statusToneClass}`}
+            >
+              {renderStatusIcon('w-4 h-4')}
+            </div>
+          )}
 
           {/* Title and Metadata */}
           <div className="min-w-0 flex-1">
