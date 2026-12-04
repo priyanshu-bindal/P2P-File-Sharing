@@ -51,7 +51,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Are my files stored online?',
     answer:
-      'Files are transferred directly between paired devices and are not stored on our servers.',
+      'Paired browsers exchange encrypted files. A TURN relay can forward the encrypted traffic. Files stay in browser memory.',
   },
   {
     question: 'Do I need the same Wi\u2011Fi network?',
@@ -83,7 +83,7 @@ export const HELP_PANEL_GUIDE = [
 ];
 
 export const PRIVACY_INFO = [
-  'Files and text travel directly between paired browsers over encrypted WebRTC data channels.',
-  'Signaling only exchanges connection metadata to pair devices—payloads are never uploaded or stored on a server.',
+  'Files and text travel between paired browsers over encrypted WebRTC data channels.',
+  'The signaling service exchanges connection details. When a direct route is unavailable, a TURN relay can forward encrypted traffic.',
   'Transfers stay in browser memory and are cleared when you close the tab.',
 ];

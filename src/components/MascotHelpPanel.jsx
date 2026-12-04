@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Plus, ShieldCheck, BookOpen } from 'lucide-react';
+import { X, ShieldCheck, BookOpen } from 'lucide-react';
 import { HOW_IT_WORKS_STEPS, HELP_PANEL_GUIDE, FAQ_ITEMS, PRIVACY_INFO } from '../data/helpContent';
 
 const TABS = [
@@ -190,7 +190,7 @@ export function MascotHelpPanel({
   onToggleMascotAnimations,
 }) {
   const [activeTab, setActiveTab] = useState('guide');
-  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const [placement, setPlacement] = useState(() => computeGuidePlacement(null));
   const [overlayRequested, setOverlayRequested] = useState(false);
 
@@ -683,18 +683,17 @@ export function MascotHelpPanel({
                   <div key={question}>
                     <button
                       type="button"
+                      aria-controls={`guide-faq-${idx}`}
                       aria-expanded={open}
                       onClick={() => setOpenFaqIndex((p) => (p === idx ? null : idx))}
                       className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left text-[12.5px] font-medium text-slate-900 dark:text-[#F5F6FA] hover:bg-slate-50 dark:hover:bg-[#171A21] transition-colors cursor-pointer"
                     >
                       <span>{question}</span>
-                      <Plus
-                        className={`w-3.5 h-3.5 text-slate-400 dark:text-[#9CA3AF] shrink-0 transition-transform duration-200 ${
-                          open ? 'rotate-45 text-blue-600 dark:text-[#5295FF]' : ''
-                        }`}
-                      />
+                      <span aria-hidden="true" className={`faq-icon shrink-0 ${open ? 'text-blue-600 dark:text-[#5295FF]' : 'text-slate-400 dark:text-[#9CA3AF]'}`} />
                     </button>
                     <div
+                      id={`guide-faq-${idx}`}
+                      aria-hidden={!open}
                       className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                       }`}

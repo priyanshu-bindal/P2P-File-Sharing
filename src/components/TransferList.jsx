@@ -15,7 +15,7 @@ import { useCardSpotlight } from '../hooks/useCardSpotlight';
 
 const IMAGE_NAME_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 
-function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
+const TransferCardItem = React.memo(function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const spotlight = useCardSpotlight({ tilt: false });
   const isSender = transfer.direction === 'send';
@@ -218,12 +218,12 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
         <div className="mt-2.5">
           <div className="w-full h-1 rounded-full bg-slate-100 dark:bg-neutral-900 overflow-hidden relative">
             <div
-              className={`h-full transition-all duration-150 rounded-full ${
+              className={`h-full origin-left transition-transform duration-150 ease-linear rounded-full ${
                 isSender
                   ? 'bg-gradient-to-r from-blue-600 to-sky-500 dark:from-blue-500 dark:to-sky-400'
                   : 'bg-gradient-to-r from-cyan-500 to-teal-400'
               }`}
-              style={{ width: `${transfer.progress}%` }}
+              style={{ transform: `scaleX(${transfer.progress / 100})` }}
             />
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
           </div>
@@ -231,7 +231,7 @@ function TransferCardItem({ transfer, onCancelTransfer, onRemoveTransfer }) {
       )}
     </div>
   );
-}
+});
 
 export function TransferList({ 
   transfers, 

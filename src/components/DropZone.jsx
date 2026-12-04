@@ -3,45 +3,9 @@ import { UploadCloud } from 'lucide-react';
 import { useCardSpotlight } from '../hooks/useCardSpotlight';
 import { MobileFileSheet } from './MobileFileSheet';
 
-const MOBILE_WIDTH_QUERY = '(max-width: 767px)';
-const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)';
 const DUPLICATE_WINDOW_MS = 400;
 
-/**
- * Detect mobile viewports and touch-primary layouts (phones & tablets),
- * while preserving the desktop picker on mouse/trackpad and touch laptops.
- */
-function useIsMobileSheetLayout() {
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return (
-      window.matchMedia(MOBILE_WIDTH_QUERY).matches ||
-      window.matchMedia(TOUCH_ONLY_QUERY).matches
-    );
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const widthMql = window.matchMedia(MOBILE_WIDTH_QUERY);
-    const touchMql = window.matchMedia(TOUCH_ONLY_QUERY);
-
-    const update = () => {
-      setIsMobile(widthMql.matches || touchMql.matches);
-    };
-
-    update();
-    widthMql.addEventListener?.('change', update);
-    touchMql.addEventListener?.('change', update);
-    return () => {
-      widthMql.removeEventListener?.('change', update);
-      touchMql.removeEventListener?.('change', update);
-    };
-  }, []);
-
-  return isMobile;
-}
-
-export function DropZone({ isConnected, connectedPeersCount = 0, onSendFiles }) {
+export function DropZone({ isMobileLayout, isConnected, connectedPeersCount = 0, onSendFiles }) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [prevCanShowSheet, setPrevCanShowSheet] = useState(false);
@@ -53,7 +17,7 @@ export function DropZone({ isConnected, connectedPeersCount = 0, onSendFiles }) 
   const pickerLockTimerRef = useRef(null);
   const lastSelectionRef = useRef({ signature: '', time: 0 });
 
-  const isMobileLayout = useIsMobileSheetLayout();
+  const closeSheet = useCallback(() => setIsSheetOpen(false), []);
   const spotlight = useCardSpotlight({ tilt: isConnected, maxTilt: 1.5 });
 
   const canShowSheet = isConnected && isMobileLayout;
@@ -285,7 +249,7 @@ export function DropZone({ isConnected, connectedPeersCount = 0, onSendFiles }) 
       {isMobileLayout && (
         <MobileFileSheet
           isOpen={isSheetOpen}
-          onClose={() => setIsSheetOpen(false)}
+          onClose={closeSheet}
           onSelectPhotos={() => triggerInputPicker(mediaInputRef)}
           onSelectFiles={() => triggerInputPicker(fileInputRef)}
           onSelectCamera={() => triggerInputPicker(cameraInputRef)}

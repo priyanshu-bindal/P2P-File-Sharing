@@ -29,6 +29,7 @@ function scrollToSection(id) {
  * Floating minimal application navbar inspired by Linear, Raycast, and Apple.
  */
 export function Navbar({
+  staticMascot,
   isReady,
   connectionStatus,
   connectedPeers = [],
@@ -67,7 +68,9 @@ export function Navbar({
           data-mascot-anchor
           aria-hidden="true"
           className="absolute -left-2 sm:-left-3 md:-left-3 min-[1040px]:-left-8 top-1/2 -translate-y-1/2 z-20 w-[50px] h-[50px] sm:w-[74px] sm:h-[74px] md:w-[90px] md:h-[90px] pointer-events-none select-none"
-        />
+        >
+          {staticMascot && <img src="/mascot.png" alt="" draggable={false} className="w-full h-full object-contain" />}
+        </div>
 
         {/* Floating OLED Surface Bar */}
         <div className="w-full h-[52px] sm:h-[62px] pl-[44px] sm:pl-[56px] md:pl-[70px] min-[1040px]:pl-[74px] pr-2.5 sm:pr-4 rounded-[20px] bg-white/85 dark:bg-[#111318]/88 backdrop-blur-md border border-slate-200/90 dark:border-[#252A33] shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)] flex items-center justify-between gap-2 transition-[background-color,border-color] duration-200">

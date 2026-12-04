@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Copy,
@@ -13,13 +13,13 @@ import {
   Radio,
   ArrowLeftRight
 } from 'lucide-react';
-import { sanitizeCode } from '../utils/formatters';
+import { sanitizeCode, isShareCode } from '../utils/formatters';
 import { useCardSpotlight } from '../hooks/useCardSpotlight';
 
-export function ConnectCard({
+export const ConnectCard = React.memo(function ConnectCard({
   myCode,
   isReady,
-  connectionStatus,
+  pendingCodes,
   connectedPeers = [],
   shareableUrl,
   onConnect,
@@ -27,7 +27,15 @@ export function ConnectCard({
   onDisconnectPeer,
   onRegenerateCode,
 }) {
-  const [friendCode, setFriendCode] = useState('');
+  const [friendCode, setFriendCode] = useState(() => sanitizeCode(new URLSearchParams(location.search).get('code')));
+  const submittedCode = useRef(friendCode);
+  useEffect(() => {
+    const code = submittedCode.current;
+    if (code && connectedPeers.includes(code)) {
+      submittedCode.current = null;
+      setFriendCode((value) => value === code ? '' : value);
+    }
+  }, [connectedPeers]);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQr, setShowQr] = useState(false);
@@ -62,14 +70,13 @@ export function ConnectCard({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (friendCode.trim()) {
-      onConnect(friendCode);
-      setFriendCode('');
-    }
+    if (!isReady || isConnecting || !isShareCode(friendCode)) return;
+    submittedCode.current = friendCode;
+    onConnect(friendCode);
   };
 
   const isConnected = connectedPeers.length > 0;
-  const isConnecting = connectionStatus === 'connecting';
+  const isConnecting = pendingCodes.length > 0;
   const spotlight = useCardSpotlight({ tilt: true, maxTilt: 1.5 });
 
   return (
@@ -240,6 +247,8 @@ export function ConnectCard({
 
             <button
               type="button"
+              aria-expanded={showQr}
+              aria-controls="invite-qr"
               onClick={() => setShowQr((p) => !p)}
               className={`flex items-center justify-center gap-1.5 py-2 px-4 rounded-full text-xs font-semibold backdrop-blur-md transition-all duration-300 active:scale-[0.98] cursor-pointer border ${
                 showQr
@@ -289,7 +298,14 @@ export function ConnectCard({
                 value={friendCode}
                 onChange={(e) => setFriendCode(sanitizeCode(e.target.value))}
                 placeholder={isConnected ? 'ADD ANOTHER CODE' : 'E.G. A1B2C3'}
-                maxLength={8}
+                aria-label="Friend's six-character code"
+                aria-invalid={friendCode.length >= 6 && !isShareCode(friendCode)}
+                autoCapitalize="characters"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                onFocus={(e) => e.target.select()}
                 disabled={isConnecting || !isReady}
                 className="w-full bg-[#f8f9fc] dark:bg-[#07090f] border border-slate-300/85 dark:border-white/[0.1] focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/25 text-slate-900 dark:text-white font-mono text-center sm:text-left text-lg sm:text-xl font-extrabold tracking-[0.2em] uppercase rounded-2xl px-4 py-3 placeholder:text-slate-400/80 dark:placeholder:text-neutral-600 placeholder:tracking-widest placeholder:text-sm placeholder:font-semibold outline-none transition-all duration-200 disabled:opacity-40 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none"
               />
@@ -305,9 +321,12 @@ export function ConnectCard({
               )}
             </div>
 
+            {friendCode.length >= 6 && !isShareCode(friendCode) && (
+              <p className="text-xs text-rose-700 dark:text-rose-200" role="status">Use exactly six letters or digits.</p>
+            )}
             <button
               type="submit"
-              disabled={!friendCode.trim() || isConnecting || !isReady}
+              disabled={!isShareCode(friendCode) || isConnecting || !isReady}
               className="group/connect relative overflow-hidden w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 via-blue-500 to-sky-500 hover:from-blue-500 hover:via-sky-500 hover:to-cyan-400 text-white text-[13px] font-bold tracking-wide rounded-2xl px-4 py-3 border border-blue-400/40 shadow-[0_8px_20px_-4px_rgba(37,99,235,0.45),inset_0_1px_1px_rgba(255,255,255,0.35),inset_0_-2px_4px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_26px_-4px_rgba(14,165,233,0.55),inset_0_1px_1px_rgba(255,255,255,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none disabled:translate-y-0 cursor-pointer"
             >
               <span
@@ -334,31 +353,34 @@ export function ConnectCard({
       </div>
 
       {/* Smooth QR Code Drawer */}
-      {showQr && (
-        <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center gap-3 animate-drawer-enter">
-          <div className="relative group/qr">
-            <div
-              aria-hidden="true"
-              className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-blue-500/20 to-cyan-400/20 blur-lg opacity-75 group-hover/qr:opacity-100 transition-opacity"
-            />
-            <div className="relative bg-white p-3.5 rounded-2xl shadow-lg border border-slate-200/90 dark:border-white/10 transition-transform duration-300 group-hover/qr:scale-[1.03]">
-              <QRCodeSVG value={shareableUrl} size={148} level="M" />
+      <div id="invite-qr" inert={!showQr} aria-hidden={!showQr}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${showQr ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="overflow-hidden">
+          <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center gap-3">
+            <div className="relative group/qr">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-blue-500/20 to-cyan-400/20 blur-lg opacity-75 group-hover/qr:opacity-100 transition-opacity"
+              />
+              <div className="relative bg-white p-3.5 rounded-2xl shadow-lg border border-slate-200/90 dark:border-white/10 transition-transform duration-300 group-hover/qr:scale-[1.03]">
+                <QRCodeSVG value={shareableUrl} size={148} level="M" />
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-slate-600 dark:text-neutral-300 font-medium">
+                Scan with phone camera to pair instantly
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowQr(false)}
+                className="text-[11px] font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white flex items-center gap-1 transition-colors px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-white/[0.06] hover:bg-slate-300/70 dark:hover:bg-white/[0.12] cursor-pointer"
+              >
+                <X className="w-3 h-3" /> Close
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-600 dark:text-neutral-300 font-medium">
-              Scan with phone camera to pair instantly
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowQr(false)}
-              className="text-[11px] font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white flex items-center gap-1 transition-colors px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-white/[0.06] hover:bg-slate-300/70 dark:hover:bg-white/[0.12] cursor-pointer"
-            >
-              <X className="w-3 h-3" /> Close
-            </button>
-          </div>
         </div>
-      )}
+      </div>
     </div>
   );
-}
+});

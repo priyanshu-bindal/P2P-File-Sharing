@@ -173,12 +173,14 @@ function computeMarginTier() {
  * Subtle, connection-aware ambient background illustrations and orbital geometry
  * positioned in the unused horizontal margins of Sixdrop.
  */
-export function DynamicAmbientBackground({
-  connectionStatus = 'idle',
-  connectedPeers = [],
-  transfers = [],
+export const DynamicAmbientBackground = React.memo(function DynamicAmbientBackground({
+  isMobile,
+  isConnected,
+  isTransferring,
+  completedCount,
 }) {
-  const [tier, setTier] = useState(computeMarginTier);
+  const [marginTier, setTier] = useState(computeMarginTier);
+  const tier = isMobile ? 'mobile' : marginTier;
   const [isTabHidden, setIsTabHidden] = useState(() =>
     typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false
   );
@@ -187,15 +189,7 @@ export function DynamicAmbientBackground({
   const rootRef = useRef(null);
   const rafRef = useRef(null);
   const targetParallaxRef = useRef({ x: 0, y: 0 });
-  const prevCompletedRef = useRef(
-    transfers.filter((t) => t.status === 'completed').length
-  );
-
-  const isConnected = connectionStatus === 'connected' || connectedPeers.length > 0;
-  const isTransferring = transfers.some(
-    (t) => t.status === 'sending' || t.status === 'receiving' || t.status === 'pending'
-  );
-  const completedCount = transfers.filter((t) => t.status === 'completed').length;
+  const prevCompletedRef = useRef(completedCount);
 
   // Trigger brief, subtle success ripple on transfer completion
   useEffect(() => {
@@ -211,10 +205,12 @@ export function DynamicAmbientBackground({
 
   // Adapt decorative density to actual available margin space
   useEffect(() => {
+    if (isMobile) return;
     const handleResize = () => setTier(computeMarginTier());
+    handleResize();
     window.addEventListener('resize', handleResize, { passive: true });
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [isMobile]);
 
   // Pause continuous background animations when browser tab is hidden
   useEffect(() => {
@@ -460,4 +456,4 @@ export function DynamicAmbientBackground({
       })}
     </div>
   );
-}
+});

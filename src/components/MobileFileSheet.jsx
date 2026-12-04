@@ -96,18 +96,6 @@ export function MobileFileSheet({
     } else if (isExiting) {
       closeTimerRef.current = setTimeout(() => {
         setIsExiting(false);
-        if (sheetRef.current) {
-          sheetRef.current.style.transform = '';
-          sheetRef.current.style.transition = '';
-        }
-        if (backdropRef.current) {
-          backdropRef.current.style.opacity = '';
-          backdropRef.current.style.transition = '';
-        }
-        const prevEl = previousFocusRef.current;
-        if (prevEl && typeof prevEl.focus === 'function' && document.contains(prevEl)) {
-          prevEl.focus({ preventScroll: true });
-        }
       }, EXIT_ANIMATION_MS);
     }
 
@@ -156,6 +144,7 @@ export function MobileFileSheet({
       bodyStyle.width = prevStyles.width;
       bodyStyle.overflow = prevStyles.overflow;
       window.scrollTo({ top: scrollY, behavior: 'instant' });
+      previousFocusRef.current?.focus?.({ preventScroll: true });
     };
   }, [isMounted]);
 
@@ -389,7 +378,7 @@ export function MobileFileSheet({
 
   const transitionStyle = prefersReducedMotion
     ? 'none'
-    : 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)';
+    : `transform ${EXIT_ANIMATION_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
 
   return createPortal(
     <div

@@ -40,7 +40,7 @@ export function generateShortCode(length = 6) {
 // Sanitize user-entered code
 export function sanitizeCode(code) {
   if (!code) return '';
-  return code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return code.normalize('NFKC').replace(/\s/g, '').toUpperCase();
 }
 
 // Sanitize file names for cross-platform safe downloads
@@ -48,4 +48,8 @@ export function sanitizeFileName(name) {
   if (!name || typeof name !== 'string') return 'downloaded_file';
   const cleaned = name.replace(/[/\\?%*:|"<>]/g, '_').trim();
   return cleaned || 'downloaded_file';
+}
+
+export function isShareCode(code) {
+  return /^[A-Z0-9]{6}$/.test(code);
 }

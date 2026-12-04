@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus } from 'lucide-react';
 import { HOW_IT_WORKS_STEPS, FEATURE_ITEMS, FAQ_ITEMS } from '../data/helpContent';
 
 /**
@@ -36,8 +35,8 @@ function useRevealOnView(ref) {
   return revealed;
 }
 
-export function SeoContent() {
-  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+export const SeoContent = React.memo(function SeoContent() {
+  const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const stepsRef = useRef(null);
   const stepsVisible = useRevealOnView(stepsRef);
 
@@ -187,15 +186,12 @@ export function SeoContent() {
                         : 'bg-slate-100/90 border-slate-200/80 text-slate-500 group-hover:bg-white group-hover:text-slate-700 dark:bg-[#171A21] dark:border-[#252A33] dark:text-[#9CA3AF] dark:group-hover:bg-[#222732] dark:group-hover:border-[#323946] dark:group-hover:text-[#F5F6FA]'
                     }`}
                   >
-                    <Plus
-                      className={`w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        isOpen ? 'rotate-45' : 'rotate-0'
-                      }`}
-                    />
+                    <span className="faq-icon" />
                   </span>
                 </button>
                 <div
                   id={panelId}
+                  aria-hidden={!isOpen}
                   role="region"
                   aria-labelledby={buttonId}
                   className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -215,4 +211,4 @@ export function SeoContent() {
       </div>
     </section>
   );
-}
+});

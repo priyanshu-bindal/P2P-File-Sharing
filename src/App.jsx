@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useLayoutEffect } from 'react';
+import { useMobileLayout } from './hooks/useMobileLayout';
 import { usePeer } from './hooks/usePeer';
 import { Navbar } from './components/Navbar';
 import { ConnectCard } from './components/ConnectCard';
@@ -18,12 +19,13 @@ import {
 import './App.css';
 
 export default function App() {
+  const isMobileLayout = useMobileLayout();
   const {
     myCode,
     isReady,
     connectionStatus,
     connectedPeers = [],
-    connectedPeerCode,
+    pendingCodes,
     error,
     clearError,
     shareableUrl,
@@ -82,10 +84,7 @@ export default function App() {
     });
   };
 
-  // Sync theme to DOM on every theme state change.
-  // The view transition callback uses flushSync so this effect fires
-  // inside the transition's DOM-update phase — which is exactly right.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const metaThemeColor = document.getElementById('theme-color-meta');
     if (theme === 'dark') {
@@ -103,15 +102,6 @@ export default function App() {
       // ignore
     }
   }, [theme]);
-
-  // Auto-dismiss warning pill after 4.5 seconds
-  useEffect(() => {
-    if (!error) return;
-    const timer = setTimeout(() => {
-      clearError();
-    }, 4500);
-    return () => clearTimeout(timer);
-  }, [error, clearError]);
 
   const handleCopyInvite = async () => {
     try {
@@ -132,18 +122,22 @@ export default function App() {
 
   const isConnected = connectionStatus === 'connected';
   const activeTransfersCount = transfers.filter((t) => t.status === 'sending' || t.status === 'receiving').length;
+  const isTransferring = activeTransfersCount > 0 || transfers.some((t) => t.status === 'pending');
+  const completedCount = transfers.filter((t) => t.status === 'completed').length;
 
   return (
-    <div id="top" className="min-h-screen bg-[#e8ebf2] dark:bg-[#08090B] text-slate-900 dark:text-[#F5F6FA] flex flex-col">
+    <div id="top" className="min-h-screen transition-colors duration-200 bg-[#e8ebf2] dark:bg-[#08090B] text-slate-900 dark:text-[#F5F6FA] flex flex-col">
       {/* Subtle Connection-Aware Dynamic Ambient Background */}
       <DynamicAmbientBackground
-        connectionStatus={connectionStatus}
-        connectedPeers={connectedPeers}
-        transfers={transfers}
+        isMobile={isMobileLayout}
+        isConnected={isConnected}
+        isTransferring={isTransferring}
+        completedCount={completedCount}
       />
 
       {/* Top Floating Minimal Navbar */}
       <Navbar
+        staticMascot={isMobileLayout}
         isReady={isReady}
         connectionStatus={connectionStatus}
         connectedPeers={connectedPeers}
@@ -154,13 +148,13 @@ export default function App() {
       />
 
       {/* Single Intelligent Scroll-Aware Robot Mascot */}
-      <ScrollAwareMascot
+      {!isMobileLayout && <ScrollAwareMascot
         connectionStatus={connectionStatus}
         connectedPeers={connectedPeers}
         transfers={transfers}
         animationsDisabled={!mascotAnimationsEnabled}
         onToggleAnimations={handleToggleMascotAnimations}
-      />
+      />}
 
       {/* Main Workspace (Centered) */}
       <main id="sharing-workspace" className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-5 sm:gap-6">
@@ -189,9 +183,8 @@ export default function App() {
         <ConnectCard
           myCode={myCode}
           isReady={isReady}
-          connectionStatus={connectionStatus}
           connectedPeers={connectedPeers}
-          connectedPeerCode={connectedPeerCode}
+          pendingCodes={pendingCodes}
           shareableUrl={shareableUrl}
           onConnect={connectToPeer}
           onDisconnect={disconnect}
@@ -213,6 +206,8 @@ export default function App() {
 
             <button
               type="button"
+              aria-pressed={activeTab === 'files'}
+              aria-controls="files-pane"
               onClick={() => handleTabChange('files')}
               className={`relative z-10 flex items-center justify-center gap-2 py-2 px-4 sm:px-6 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
                 activeTab === 'files'
@@ -231,6 +226,8 @@ export default function App() {
 
             <button
               type="button"
+              aria-pressed={activeTab === 'text'}
+              aria-controls="text-pane"
               onClick={() => handleTabChange('text')}
               className={`relative z-10 flex items-center justify-center gap-2 py-2 px-4 sm:px-6 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
                 activeTab === 'text'
@@ -250,10 +247,11 @@ export default function App() {
         </div>
 
         {/* 3. Tab Content */}
-        {activeTab === 'files' ? (
-          <div key="tab-files" className="space-y-5 animate-tab-enter">
+        <div className="sharing-panes">
+          <div id="files-pane" className="sharing-pane space-y-5" inert={activeTab !== 'files'}>
             {/* File Drop Section */}
             <DropZone
+              isMobileLayout={isMobileLayout}
               isConnected={isConnected}
               connectedPeersCount={connectedPeers.length}
               onSendFiles={sendFiles}
@@ -267,8 +265,7 @@ export default function App() {
               onRemoveTransfer={removeTransfer}
             />
           </div>
-        ) : (
-          <div key="tab-text" className="animate-tab-enter">
+          <div id="text-pane" className="sharing-pane" inert={activeTab !== 'text'}>
             {/* Text & Clipboard Share Section */}
             <TextShare
               isConnected={isConnected}
@@ -279,7 +276,7 @@ export default function App() {
               onRemoveMessage={removeMessage}
             />
           </div>
-        )}
+        </div>
 
       </main>
 
@@ -289,7 +286,7 @@ export default function App() {
       {/* Minimal Footer */}
       <Footer
         mascotAnimationsEnabled={mascotAnimationsEnabled}
-        onToggleMascotAnimations={handleToggleMascotAnimations}
+        onToggleMascotAnimations={isMobileLayout ? undefined : handleToggleMascotAnimations}
       />
     </div>
   );

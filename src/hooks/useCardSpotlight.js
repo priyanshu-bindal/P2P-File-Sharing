@@ -21,7 +21,7 @@ export function useCardSpotlight({
   // Detect pointer capability (fine mouse/trackpad vs touch)
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const mql = window.matchMedia('(hover: hover) and (pointer: fine)');
+      const mql = window.matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
       isPointerFineRef.current = mql.matches;
       const onChange = (e) => {
         isPointerFineRef.current = e.matches;
@@ -30,9 +30,7 @@ export function useCardSpotlight({
 
       // Window resize / orientation change resets cached rect
       const handleResize = () => {
-        if (cardRef.current) {
-          rectRef.current = cardRef.current.getBoundingClientRect();
-        }
+        rectRef.current = null;
       };
       window.addEventListener('resize', handleResize, { passive: true });
 
@@ -132,9 +130,5 @@ export function useCardSpotlight({
     onPointerMove: handlePointerMove,
     onPointerEnter: handlePointerEnter,
     onPointerLeave: handlePointerLeave,
-    // Mouse events as fallback
-    onMouseMove: handlePointerMove,
-    onMouseEnter: handlePointerEnter,
-    onMouseLeave: handlePointerLeave,
   };
 }

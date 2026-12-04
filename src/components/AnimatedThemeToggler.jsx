@@ -29,43 +29,18 @@ export function AnimatedThemeToggler({
   const toggleTheme = useCallback(() => {
     const nextTheme = isDark ? "light" : "dark";
 
-    // Disable transitions momentarily so theme switches completely instantaneously with zero animation
-    const disableTransitions = document.createElement("style");
-    disableTransitions.textContent =
-      "*, *::before, *::after { -webkit-transition: none !important; -moz-transition: none !important; -o-transition: none !important; -ms-transition: none !important; transition: none !important; }";
-    document.head.appendChild(disableTransitions);
-
+    if (isControlled) {
+      onThemeChange?.(nextTheme);
+      return;
+    }
     const root = document.documentElement;
-    if (nextTheme === "dark") {
-      root.classList.add("dark");
-      root.classList.remove("light");
-    } else {
-      root.classList.remove("dark");
-      root.classList.add("light");
-    }
-
-    const meta = document.getElementById("theme-color-meta");
-    if (meta) {
-      meta.setAttribute("content", nextTheme === "dark" ? "#050505" : "#e8ebf2");
-    }
-
+    root.classList.toggle("dark", nextTheme === "dark");
+    root.classList.toggle("light", nextTheme === "light");
+    document.getElementById("theme-color-meta")?.setAttribute("content", nextTheme === "dark" ? "#08090B" : "#e8ebf2");
     try {
       localStorage.setItem("theme", nextTheme);
     } catch (_) {}
-
-    if (isControlled) {
-      onThemeChange?.(nextTheme);
-    } else {
-      setInternalIsDark(nextTheme === "dark");
-    }
-
-    // Force style reflow so DOM updates immediately with transitions disabled
-    window.getComputedStyle(document.body);
-    setTimeout(() => {
-      if (document.head.contains(disableTransitions)) {
-        document.head.removeChild(disableTransitions);
-      }
-    }, 20);
+    setInternalIsDark(nextTheme === "dark");
   }, [isDark, isControlled, onThemeChange]);
 
   return (
@@ -82,11 +57,8 @@ export function AnimatedThemeToggler({
       aria-label="Toggle theme"
       {...props}
     >
-      {isDark ? (
-        <Sun className="h-4 w-4 text-amber-500 pointer-events-none" />
-      ) : (
-        <Moon className="h-4 w-4 text-blue-600 pointer-events-none" />
-      )}
+      <Sun aria-hidden="true" className={cn("absolute h-4 w-4 text-amber-500 transition-[transform,opacity,rotate,scale] duration-200", !isDark && "rotate-45 scale-75 opacity-0")} />
+      <Moon aria-hidden="true" className={cn("absolute h-4 w-4 text-blue-600 transition-[transform,opacity,rotate,scale] duration-200", isDark && "-rotate-45 scale-75 opacity-0")} />
       <span className="sr-only">Toggle theme</span>
     </button>
   );
