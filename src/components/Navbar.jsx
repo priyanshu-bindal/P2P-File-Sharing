@@ -58,7 +58,7 @@ export function Navbar({
     : 'Initializing P2P...';
 
   return (
-    <header className="sticky top-3 sm:top-5 z-40 w-full px-4 sm:px-6 flex justify-center pointer-events-none">
+    <header className="app-header sticky top-3 sm:top-5 z-40 w-full px-4 sm:px-6 flex justify-center pointer-events-none">
       <nav
         aria-label="Primary navigation"
         className="pointer-events-auto relative w-full max-w-4xl"

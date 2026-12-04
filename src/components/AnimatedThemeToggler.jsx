@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
 
 export function AnimatedThemeToggler({
@@ -26,7 +27,7 @@ export function AnimatedThemeToggler({
     return () => observer.disconnect();
   }, [isControlled]);
 
-  const toggleTheme = useCallback(() => {
+  const applyNextTheme = useCallback(() => {
     const nextTheme = isDark ? "light" : "dark";
 
     if (isControlled) {
@@ -43,6 +44,38 @@ export function AnimatedThemeToggler({
     setInternalIsDark(nextTheme === "dark");
   }, [isDark, isControlled, onThemeChange]);
 
+  const toggleTheme = (event) => {
+    const root = document.documentElement;
+    if (root.hasAttribute("data-theme-reveal")) return;
+    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      applyNextTheme();
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+    // Percentage coordinates also align with the snapshot at fractional display scales.
+    root.style.setProperty("--theme-origin", `${100 * x / width}% ${100 * y / height}%`);
+    root.style.setProperty("--theme-radius", `${100 * radius * Math.SQRT2 / Math.hypot(width, height)}%`);
+    root.setAttribute("data-theme-reveal", "");
+    const cleanup = () => {
+      root.removeAttribute("data-theme-reveal");
+      root.style.removeProperty("--theme-origin");
+      root.style.removeProperty("--theme-radius");
+    };
+    try {
+      const transition = document.startViewTransition(() => flushSync(applyNextTheme));
+      transition.finished.then(cleanup, cleanup);
+    } catch {
+      cleanup();
+      applyNextTheme();
+    }
+  };
+
   return (
     <button
       type="button"
@@ -57,8 +90,9 @@ export function AnimatedThemeToggler({
       aria-label="Toggle theme"
       {...props}
     >
-      <Sun aria-hidden="true" className={cn("absolute h-4 w-4 text-amber-500 transition-[transform,opacity,rotate,scale] duration-200", !isDark && "rotate-45 scale-75 opacity-0")} />
-      <Moon aria-hidden="true" className={cn("absolute h-4 w-4 text-blue-600 transition-[transform,opacity,rotate,scale] duration-200", isDark && "-rotate-45 scale-75 opacity-0")} />
+      {isDark
+        ? <Sun aria-hidden="true" className="h-4 w-4 text-amber-500" />
+        : <Moon aria-hidden="true" className="h-4 w-4 text-blue-600" />}
       <span className="sr-only">Toggle theme</span>
     </button>
   );

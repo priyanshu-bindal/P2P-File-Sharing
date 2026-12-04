@@ -39,6 +39,7 @@ export const ConnectCard = React.memo(function ConnectCard({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const qrToggleRef = useRef(null);
   const [isRotating, setIsRotating] = useState(false);
 
   const handleCopyCode = async () => {
@@ -246,6 +247,7 @@ export const ConnectCard = React.memo(function ConnectCard({
             </button>
 
             <button
+              ref={qrToggleRef}
               type="button"
               aria-expanded={showQr}
               aria-controls="invite-qr"
@@ -257,7 +259,7 @@ export const ConnectCard = React.memo(function ConnectCard({
               }`}
             >
               <QrCode className="w-3.5 h-3.5" />
-              <span>{showQr ? 'Hide' : 'QR'}</span>
+              <span className="min-w-7">{showQr ? 'Hide' : 'QR'}</span>
             </button>
           </div>
         </div>
@@ -353,10 +355,9 @@ export const ConnectCard = React.memo(function ConnectCard({
       </div>
 
       {/* Smooth QR Code Drawer */}
-      <div id="invite-qr" inert={!showQr} aria-hidden={!showQr}
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${showQr ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-        <div className="overflow-hidden">
-          <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center gap-3">
+      <div id="invite-qr" className="qr-drawer" inert={!showQr} aria-hidden={!showQr}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="qr-drawer-content mt-5 pt-5 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center gap-3">
             <div className="relative group/qr">
               <div
                 aria-hidden="true"
@@ -372,7 +373,10 @@ export const ConnectCard = React.memo(function ConnectCard({
               </span>
               <button
                 type="button"
-                onClick={() => setShowQr(false)}
+                onClick={() => {
+                  qrToggleRef.current?.focus({ preventScroll: true });
+                  setShowQr(false);
+                }}
                 className="text-[11px] font-medium text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white flex items-center gap-1 transition-colors px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-white/[0.06] hover:bg-slate-300/70 dark:hover:bg-white/[0.12] cursor-pointer"
               >
                 <X className="w-3 h-3" /> Close
