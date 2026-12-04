@@ -166,7 +166,7 @@ export function Navbar({
               onClick={onCopyInvite}
               title={copiedInvite ? 'Invite link copied' : 'Copy invite link'}
               aria-label={copiedInvite ? 'Invite link copied' : 'Copy invite link'}
-              className="inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-3 rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#171A21] dark:hover:bg-[#1F242D] border border-slate-200/90 dark:border-[#252A33] text-[12px] font-medium text-slate-700 hover:text-slate-900 dark:text-[#F5F6FA] transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] cursor-pointer touch-manipulation select-none"
+              className="inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-3 rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#171A21] dark:hover:bg-[#1F242D] border border-slate-200/90 dark:border-[#252A33] text-[12px] font-medium text-slate-700 hover:text-slate-900 dark:text-[#F5F6FA] dark:hover:text-white transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] cursor-pointer touch-manipulation select-none"
             >
               {copiedInvite ? (
                 <>
