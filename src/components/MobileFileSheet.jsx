@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Image, FolderOpen, Camera, ChevronRight, X } from 'lucide-react';
 
-const EXIT_ANIMATION_MS = 280;
+const EXIT_ANIMATION_MS = 220;
 const DRAG_SLOP_PX = 6;
 const DISMISS_DISTANCE_PX = 88;
 const DISMISS_VELOCITY_PX_MS = 0.45;
@@ -30,7 +30,7 @@ function usePrefersReducedMotion() {
 /**
  * Native app-like mobile bottom sheet for selecting photos/videos, general files, or camera capture.
  */
-export function MobileFileSheet({
+export const MobileFileSheet = React.memo(function MobileFileSheet({
   isOpen,
   onClose,
   onSelectPhotos,
@@ -114,9 +114,9 @@ export function MobileFileSheet({
     }
   }, [sheetVisible]);
 
-  // Prevent background scrolling while bottom sheet is mounted (iOS Safari + Android Chrome safe)
+  // Prevent background scrolling only while open so page scroll unlocks immediately on dismiss
   useEffect(() => {
-    if (!isMounted) return;
+    if (!isOpen) return;
 
     const scrollY = window.scrollY || window.pageYOffset || 0;
     const bodyStyle = document.body.style;
@@ -146,7 +146,7 @@ export function MobileFileSheet({
       window.scrollTo({ top: scrollY, behavior: 'instant' });
       previousFocusRef.current?.focus?.({ preventScroll: true });
     };
-  }, [isMounted]);
+  }, [isOpen]);
 
   // Dismiss via browser/device back button (History API)
   useEffect(() => {
@@ -349,7 +349,7 @@ export function MobileFileSheet({
       subtitle: 'Choose from photo library',
       icon: Image,
       iconClasses:
-        'bg-blue-500/10 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/15 dark:border-blue-400/20',
+        'bg-[#EAF1FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 border-[#C7DAFF] dark:border-blue-400/20',
       onClick: onSelectPhotos,
     },
     {
@@ -358,7 +358,7 @@ export function MobileFileSheet({
       subtitle: 'Documents, ZIPs, PDFs & more',
       icon: FolderOpen,
       iconClasses:
-        'bg-slate-500/10 dark:bg-white/[0.08] text-slate-700 dark:text-neutral-200 border-slate-300/60 dark:border-white/[0.1]',
+        'bg-[#FFFFFF] dark:bg-white/[0.08] text-[#111827] dark:text-neutral-200 border-[#DCE3ED] dark:border-white/[0.1]',
       onClick: onSelectFiles,
     },
     ...(supportsCamera
@@ -369,7 +369,7 @@ export function MobileFileSheet({
             subtitle: 'Take a photo directly',
             icon: Camera,
             iconClasses:
-              'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/15 dark:border-emerald-400/20',
+              'bg-[#ECFDF5] dark:bg-emerald-500/15 text-[#059669] dark:text-emerald-400 border-[#A7F3D0] dark:border-emerald-400/20',
             onClick: onSelectCamera,
           },
         ]
@@ -409,7 +409,7 @@ export function MobileFileSheet({
         onTouchMove={handleSheetTouchMove}
         onTouchEnd={endDrag}
         onTouchCancel={endDrag}
-        className="relative z-10 w-full max-w-lg rounded-t-[24px] bg-[#f6f8fc] dark:bg-[#10121a] border-t border-x border-slate-200/90 dark:border-white/[0.1] text-slate-900 dark:text-white shadow-[0_-12px_40px_rgba(15,23,42,0.14)] dark:shadow-[0_-16px_48px_rgba(0,0,0,0.75)] outline-none pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]"
+        className="relative z-10 w-full max-w-lg rounded-t-[24px] bg-[#FFFFFF] dark:bg-[#10121a] border-t border-x border-[#DCE3ED] dark:border-white/[0.1] text-[#111827] dark:text-white shadow-[0_-12px_40px_rgba(17,24,39,0.12)] dark:shadow-[0_-16px_48px_rgba(0,0,0,0.75)] outline-none overscroll-y-contain pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]"
         style={{
           transform: sheetVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 100%, 0)',
           transition: transitionStyle,
@@ -463,7 +463,7 @@ export function MobileFileSheet({
                 key={option.id}
                 type="button"
                 onClick={option.onClick}
-                className="group w-full min-h-[58px] flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-white/90 hover:bg-white active:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:active:bg-white/[0.1] border border-slate-200/80 dark:border-white/[0.07] text-left transition-[transform,background-color] duration-150 active:scale-[0.98] touch-manipulation select-none cursor-pointer"
+                className="group w-full min-h-[58px] flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#F5F7FB] hover:bg-[#EAF1FF]/70 active:bg-[#EAF1FF] dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:active:bg-white/[0.1] border border-[#DCE3ED] dark:border-white/[0.07] text-left transition-[transform,background-color] duration-150 active:scale-[0.98] touch-manipulation select-none cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div
@@ -489,4 +489,4 @@ export function MobileFileSheet({
     </div>,
     document.body
   );
-}
+});

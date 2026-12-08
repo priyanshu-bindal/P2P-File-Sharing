@@ -81,12 +81,41 @@ function readSafeAreaInsets() {
  * Read-only integration with connection & transfer state; includes thinking-dot
  * speech bubbles, spring detachment from navbar, and interactive Help Panel.
  */
-export function ScrollAwareMascot({
+function countTransferStates(transfers = []) {
+  let sending = 0;
+  let completed = 0;
+  for (let i = 0; i < transfers.length; i++) {
+    const t = transfers[i];
+    if (t.status === 'completed') completed++;
+    else if (t.direction === 'send' && (t.status === 'sending' || t.status === 'pending')) sending++;
+  }
+  return [sending, completed];
+}
+
+function areMascotPropsEqual(prev, next) {
+  if (
+    prev.connectionStatus !== next.connectionStatus ||
+    (prev.connectedPeers?.length || 0) !== (next.connectedPeers?.length || 0) ||
+    prev.animationsDisabled !== next.animationsDisabled ||
+    prev.suppressBubble !== next.suppressBubble ||
+    prev.onToggleAnimations !== next.onToggleAnimations ||
+    prev.onHelpOpen !== next.onHelpOpen
+  ) {
+    return false;
+  }
+  const [prevSend, prevDone] = countTransferStates(prev.transfers);
+  const [nextSend, nextDone] = countTransferStates(next.transfers);
+  return prevSend === nextSend && prevDone === nextDone;
+}
+
+export const ScrollAwareMascot = React.memo(function ScrollAwareMascot({
   connectionStatus = 'idle',
   connectedPeers = [],
   transfers = [],
   animationsDisabled = false,
   onToggleAnimations,
+  suppressBubble = false,
+  onHelpOpen,
 }) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const motionActive = !animationsDisabled && !prefersReducedMotion;
@@ -105,6 +134,15 @@ export function ScrollAwareMascot({
   const [bubbleExiting, setBubbleExiting] = useState(false);
   const [bubbleText, setBubbleText] = useState('');
   const [tapBounceKey, setTapBounceKey] = useState(0);
+  const [prevSuppressBubble, setPrevSuppressBubble] = useState(suppressBubble);
+
+  if (suppressBubble !== prevSuppressBubble) {
+    setPrevSuppressBubble(suppressBubble);
+    if (suppressBubble) {
+      setBubbleExiting(false);
+      setBubblePhase(null);
+    }
+  }
 
   const containerRef = useRef(null);
   const safeInsetsRef = useRef({ bottom: 0, right: 0 });
@@ -112,6 +150,7 @@ export function ScrollAwareMascot({
   const isFloatingRef = useRef(false);
   const motionActiveRef = useRef(motionActive);
   const isHelpOpenRef = useRef(false);
+  const suppressBubbleRef = useRef(suppressBubble);
   const activeSectionRef = useRef('sharing-workspace');
   const lastTriggeredSectionRef = useRef('sharing-workspace');
   const lastScrollYRef = useRef(0);
@@ -175,10 +214,17 @@ export function ScrollAwareMascot({
     [clearBubbleTimers]
   );
 
+  useEffect(() => {
+    suppressBubbleRef.current = suppressBubble;
+    if (suppressBubble) {
+      clearBubbleTimers();
+    }
+  }, [suppressBubble, clearBubbleTimers]);
+
   // Show thinking dots + 3–5deg tilt for 600ms, then reveal message for 3.5s, then fade out
   const triggerReaction = useCallback(
     (message, nextAnimation = 'idle') => {
-      if (!message || isHelpOpenRef.current || hasOverlayRef.current) return;
+      if (!message || isHelpOpenRef.current || hasOverlayRef.current || suppressBubbleRef.current) return;
       clearBubbleTimers();
       setBubbleExiting(false);
       setBubbleText(message);
@@ -543,9 +589,7 @@ export function ScrollAwareMascot({
     const observer = new MutationObserver(checkOverlay);
     observer.observe(document.body, {
       childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['role', 'aria-modal'],
+      subtree: false,
     });
 
     return () => observer.disconnect();
@@ -674,7 +718,11 @@ export function ScrollAwareMascot({
       setAnimState('bounce-tilt');
     }
     dismissBubble(true);
-    setIsHelpOpen((open) => !open);
+    setIsHelpOpen((open) => {
+      const next = !open;
+      if (next) onHelpOpen?.();
+      return next;
+    });
   };
 
   const handleGuideClosed = useCallback(() => {
@@ -723,7 +771,7 @@ export function ScrollAwareMascot({
       >
         <div className="relative w-full h-full">
           {/* Contextual Speech Bubble */}
-          {bubblePhase && isVisible && !isHelpOpen && (
+          {bubblePhase && isVisible && !isHelpOpen && !suppressBubble && (
             <div
               role="status"
               aria-live="polite"
@@ -839,4 +887,4 @@ export function ScrollAwareMascot({
       />
     </>
   );
-}
+}, areMascotPropsEqual);

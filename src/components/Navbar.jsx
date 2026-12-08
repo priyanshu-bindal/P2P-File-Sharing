@@ -28,7 +28,7 @@ function scrollToSection(id) {
 /**
  * Floating minimal application navbar inspired by Linear, Raycast, and Apple.
  */
-export function Navbar({
+export const Navbar = React.memo(function Navbar({
   staticMascot,
   isReady,
   connectionStatus,
@@ -72,8 +72,8 @@ export function Navbar({
           {staticMascot && <img src="/mascot.png" alt="" draggable={false} className="w-full h-full object-contain" />}
         </div>
 
-        {/* Floating OLED Surface Bar */}
-        <div className="w-full h-[52px] sm:h-[62px] pl-[44px] sm:pl-[56px] md:pl-[70px] min-[1040px]:pl-[74px] pr-2.5 sm:pr-4 rounded-[20px] bg-white/85 dark:bg-[#111318]/88 backdrop-blur-md border border-slate-200/90 dark:border-[#252A33] shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)] flex items-center justify-between gap-2 transition-[background-color,border-color] duration-200">
+        {/* Floating OLED / Pearl Surface Bar */}
+        <div className="w-full h-[52px] sm:h-[62px] pl-[44px] sm:pl-[56px] md:pl-[70px] min-[1040px]:pl-[74px] pr-2.5 sm:pr-4 rounded-[20px] bg-[#FFFFFF] dark:bg-[#111318]/88 dark:backdrop-blur-md border border-[#DCE3ED] dark:border-[#252A33] shadow-[0_6px_24px_rgba(17,24,39,0.05),0_1px_3px_rgba(17,24,39,0.04)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)] flex items-center justify-between gap-2 transition-[background-color,border-color] duration-200">
           {/* Left: Brand Name */}
           <a
             href="#top"
@@ -82,11 +82,11 @@ export function Navbar({
               const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
               window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
             }}
-            className="group/brand inline-flex items-center select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5295FF] rounded-lg px-1 py-0.5"
+            className="group/brand inline-flex items-center select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#5295FF] rounded-lg px-1 py-0.5"
           >
-            <span className="text-[17px] sm:text-[18px] font-bold tracking-[-0.03em] leading-none text-slate-900 dark:text-[#F5F6FA]">
+            <span className="text-[17px] sm:text-[18px] font-bold tracking-[-0.03em] leading-none text-[#111827] dark:text-[#F5F6FA]">
               Six
-              <span className="text-blue-600 dark:text-[#5295FF] transition-colors duration-200">
+              <span className="text-[#2563EB] dark:text-[#5295FF] transition-colors duration-200">
                 drop
               </span>
             </span>
@@ -102,7 +102,7 @@ export function Navbar({
                   e.preventDefault();
                   scrollToSection(id);
                 }}
-                className="sixdrop-nav-link relative px-3 py-1.5 rounded-xl text-[13px] font-medium text-slate-600 hover:text-slate-900 dark:text-[#9CA3AF] dark:hover:text-[#F5F6FA] hover:bg-slate-100/80 dark:hover:bg-[#171A21] transition-[color,background-color,transform] duration-150 active:scale-[0.97]"
+                className="sixdrop-nav-link relative px-3 py-1.5 rounded-xl text-[13px] font-medium text-[#64748B] hover:text-[#111827] dark:text-[#9CA3AF] dark:hover:text-[#F5F6FA] hover:bg-[#F5F7FB] dark:hover:bg-[#171A21] transition-[color,background-color,transform] duration-150 active:scale-[0.97]"
               >
                 <span>{label}</span>
                 <span className="sixdrop-nav-indicator" aria-hidden="true" />
@@ -115,21 +115,21 @@ export function Navbar({
             {/* Desktop Connection Status Pill */}
             <div
               title={statusTitle}
-              className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-full bg-slate-100/80 dark:bg-[#171A21] border border-slate-200/80 dark:border-[#252A33] text-[12px] font-medium text-slate-700 dark:text-[#F5F6FA] transition-colors duration-200"
+              className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-full bg-[#F5F7FB] dark:bg-[#171A21] border border-[#DCE3ED] dark:border-[#252A33] text-[12px] font-medium text-[#111827] dark:text-[#F5F6FA] transition-colors duration-200"
             >
               <span className="relative flex h-2 w-2 items-center justify-center shrink-0">
                 {isConnected && (
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#34C99A] opacity-75 animate-radar" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669] dark:bg-[#34C99A] opacity-75 animate-radar" />
                 )}
                 <span
                   className={`relative inline-flex h-1.5 w-1.5 rounded-full ${
                     isConnected
-                      ? 'bg-emerald-500 dark:bg-[#34C99A]'
+                      ? 'bg-[#059669] dark:bg-[#34C99A]'
                       : isConnecting
                       ? 'bg-amber-500 animate-pulse'
                       : isReady
-                      ? 'bg-emerald-500/70 dark:bg-[#34C99A]/70'
-                      : 'bg-slate-400 dark:bg-[#9CA3AF]'
+                      ? 'bg-[#059669]/85 dark:bg-[#34C99A]/70'
+                      : 'bg-[#64748B] dark:bg-[#9CA3AF]'
                   }`}
                 />
               </span>
@@ -140,21 +140,21 @@ export function Navbar({
             <div
               title={statusTitle}
               aria-label={statusTitle}
-              className="sm:hidden inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100/80 dark:bg-[#171A21] border border-slate-200/80 dark:border-[#252A33]"
+              className="sm:hidden inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#F5F7FB] dark:bg-[#171A21] border border-[#DCE3ED] dark:border-[#252A33]"
             >
               <span className="relative flex h-2 w-2 items-center justify-center">
                 {isConnected && (
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#34C99A] opacity-75 animate-radar" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669] dark:bg-[#34C99A] opacity-75 animate-radar" />
                 )}
                 <span
                   className={`relative inline-flex h-2 w-2 rounded-full ${
                     isConnected
-                      ? 'bg-emerald-500 dark:bg-[#34C99A]'
+                      ? 'bg-[#059669] dark:bg-[#34C99A]'
                       : isConnecting
                       ? 'bg-amber-500 animate-pulse'
                       : isReady
-                      ? 'bg-emerald-500/75 dark:bg-[#34C99A]/75'
-                      : 'bg-slate-400 dark:bg-[#9CA3AF]'
+                      ? 'bg-[#059669]/85 dark:bg-[#34C99A]/75'
+                      : 'bg-[#64748B] dark:bg-[#9CA3AF]'
                   }`}
                 />
               </span>
@@ -166,18 +166,18 @@ export function Navbar({
               onClick={onCopyInvite}
               title={copiedInvite ? 'Invite link copied' : 'Copy invite link'}
               aria-label={copiedInvite ? 'Invite link copied' : 'Copy invite link'}
-              className="inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-3 rounded-full bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#171A21] dark:hover:bg-[#1F242D] border border-slate-200/90 dark:border-[#252A33] text-[12px] font-medium text-slate-700 hover:text-slate-900 dark:text-[#F5F6FA] dark:hover:text-white transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] cursor-pointer touch-manipulation select-none"
+              className="inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-3 rounded-full bg-[#F5F7FB] hover:bg-[#EAF1FF] dark:bg-[#171A21] dark:hover:bg-[#1F242D] border border-[#DCE3ED] dark:border-[#252A33] text-[12px] font-medium text-[#111827] hover:text-[#2563EB] dark:text-[#F5F6FA] dark:hover:text-white transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] cursor-pointer touch-manipulation select-none"
             >
               {copiedInvite ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-[#34C99A] animate-pop shrink-0" />
-                  <span className="hidden sm:inline text-emerald-700 dark:text-[#34C99A]">
+                  <Check className="w-3.5 h-3.5 text-[#059669] dark:text-[#34C99A] animate-pop shrink-0" />
+                  <span className="hidden sm:inline text-[#059669] dark:text-[#34C99A]">
                     Copied
                   </span>
                 </>
               ) : (
                 <>
-                  <Share2 className="w-3.5 h-3.5 text-slate-600 dark:text-[#9CA3AF] shrink-0" />
+                  <Share2 className="w-3.5 h-3.5 text-[#64748B] dark:text-[#9CA3AF] shrink-0" />
                   <span className="hidden sm:inline">Invite</span>
                 </>
               )}
@@ -187,11 +187,11 @@ export function Navbar({
             <AnimatedThemeToggler
               theme={theme}
               onThemeChange={onThemeChange}
-              className="h-8 w-8 bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#171A21] dark:hover:bg-[#1F242D] border-slate-200/90 dark:border-[#252A33] shadow-none dark:shadow-none transition-[background-color,transform] duration-150"
+              className="h-8 w-8 bg-[#F5F7FB] hover:bg-[#EAF1FF] dark:bg-[#171A21] dark:hover:bg-[#1F242D] border-[#DCE3ED] dark:border-[#252A33] shadow-none dark:shadow-none transition-[background-color,transform] duration-150"
             />
           </div>
         </div>
       </nav>
     </header>
   );
-}
+});

@@ -5,10 +5,15 @@ import { MobileFileSheet } from './MobileFileSheet';
 
 const DUPLICATE_WINDOW_MS = 400;
 
-export function DropZone({ isMobileLayout, isConnected, connectedPeersCount = 0, onSendFiles }) {
+export const DropZone = React.memo(function DropZone({
+  isMobileLayout,
+  isConnected,
+  connectedPeersCount = 0,
+  onSendFiles,
+  children,
+}) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [prevCanShowSheet, setPrevCanShowSheet] = useState(false);
 
   const fileInputRef = useRef(null);
   const mediaInputRef = useRef(null);
@@ -21,12 +26,7 @@ export function DropZone({ isMobileLayout, isConnected, connectedPeersCount = 0,
   const spotlight = useCardSpotlight({ tilt: isConnected, maxTilt: 1.5 });
 
   const canShowSheet = isConnected && isMobileLayout;
-  if (canShowSheet !== prevCanShowSheet) {
-    setPrevCanShowSheet(canShowSheet);
-    if (!canShowSheet && isSheetOpen) {
-      setIsSheetOpen(false);
-    }
-  }
+  const effectiveSheetOpen = canShowSheet && isSheetOpen;
 
   const releasePickerLock = useCallback(() => {
     pickerLockRef.current = false;
@@ -174,81 +174,106 @@ export function DropZone({ isMobileLayout, isConnected, connectedPeersCount = 0,
 
       <div
         {...(isConnected ? spotlight : {})}
-        role={isConnected ? 'button' : undefined}
-        tabIndex={isConnected ? 0 : undefined}
-        aria-label={isConnected ? 'Select or drop files to share' : undefined}
-        onClick={handleTriggerDropZone}
-        onKeyDown={handleDropZoneKeyDown}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`group relative w-full rounded-xl transition-all duration-200 overflow-hidden select-none ${
-          !isConnected
-            ? 'border-[1.5px] border-dashed border-slate-400/75 dark:border-white/[0.08] bg-[#f5f7fb] dark:bg-white/[0.02] py-3.5 px-4 shadow-[0_6px_20px_rgba(15,23,42,0.05)] dark:shadow-none cursor-default'
-            : isDragOver
-            ? 'aesthetic-card border-[1.5px] border-dashed border-blue-500 dark:border-blue-500 bg-blue-100/70 dark:bg-blue-950/30 py-4 px-4 sm:px-5 cursor-pointer scale-[1.01] shadow-lg shadow-blue-500/15'
-            : 'aesthetic-card border-[1.5px] border-dashed border-blue-400/60 dark:border-white/[0.12] hover:border-blue-500 dark:hover:border-blue-400/60 bg-[#f5f7fb] dark:bg-[#0c0c11] py-3.5 sm:py-4 px-4 sm:px-5 cursor-pointer shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-md hover:shadow-md dark:hover:shadow-blue-950/20'
-        }`}
+        className="aesthetic-card w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:via-[#0b0d13] dark:to-[#08090e] border border-[#DCE3ED] dark:border-white/[0.11] rounded-3xl p-3.5 sm:px-5 sm:py-4 shadow-[0_10px_30px_rgba(17,24,39,0.05),0_1px_3px_rgba(17,24,39,0.04)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300"
       >
-        <div className="flex items-center justify-center gap-3">
-          {/* Minimal Icon */}
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform duration-200 ${
-              !isConnected
-                ? 'bg-blue-100/80 border border-blue-200/80 dark:border-transparent dark:bg-white/[0.04] text-blue-600 dark:text-neutral-500'
-                : isDragOver
-                ? 'bg-blue-600 dark:bg-blue-600 text-white scale-110 -translate-y-0.5 shadow-sm'
-                : 'bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:scale-110 group-hover:-translate-y-0.5'
-            }`}
-          >
-            <UploadCloud className={`w-4 h-4 ${isConnected && !isDragOver ? 'animate-float' : ''}`} />
+        {/* Card Header */}
+        <div className="flex items-center justify-between gap-2.5 pb-2.5 mb-3 border-b border-[#DCE3ED] dark:border-white/[0.07]">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-6 h-6 rounded-lg bg-[#EAF1FF] dark:bg-blue-500/15 border border-[#C7DAFF] dark:border-blue-400/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 flex-shrink-0">
+              <UploadCloud className="w-3.5 h-3.5" />
+            </div>
+            <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-neutral-100 truncate">
+              File transfer
+            </h2>
           </div>
 
-          {/* Sharp, Minimal Copy */}
-          <div className="text-left min-w-0">
-            <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-neutral-200 leading-tight group-hover:text-blue-600 dark:group-hover:text-sky-300 transition-colors">
-              {!isConnected ? (
-                'Connect to a peer to send files'
-              ) : isDragOver ? (
-                'Release files to transfer'
-              ) : connectedPeersCount > 1 ? (
-                <>
-                  Drop files to send to all{' '}
-                  <span className="text-blue-600 dark:text-blue-400">{connectedPeersCount} devices</span> or{' '}
-                  <button
-                    type="button"
-                    onClick={handleBrowseClick}
-                    className="text-blue-600 dark:text-blue-400 underline underline-offset-2 cursor-pointer font-semibold"
-                  >
-                    browse
-                  </button>
-                </>
-              ) : (
-                <>
-                  Drop files here or{' '}
-                  <button
-                    type="button"
-                    onClick={handleBrowseClick}
-                    className="text-blue-600 dark:text-blue-400 underline underline-offset-2 cursor-pointer font-semibold"
-                  >
-                    browse
-                  </button>
-                </>
-              )}
-            </p>
-            <p className="text-[11px] text-slate-600 dark:text-neutral-500 leading-tight mt-0.5">
-              {!isConnected
-                ? "Share your code or enter a friend's code above"
-                : 'Direct peer-to-peer stream • Any file size'}
-            </p>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border flex-shrink-0 ${
+              isConnected
+                ? 'bg-[#EAF1FF] dark:bg-blue-500/10 border-[#C5D8FF] dark:border-blue-500/20 text-[#2563EB] dark:text-blue-300'
+                : 'bg-[#F5F7FB] dark:bg-white/[0.05] border-[#DCE3ED] dark:border-white/[0.08] text-[#64748B] dark:text-neutral-400'
+            }`}
+          >
+            {isConnected
+              ? connectedPeersCount > 1
+                ? `${connectedPeersCount} devices ready`
+                : 'Ready to send'
+              : 'Waiting for peer'}
+          </span>
+        </div>
+
+        {/* Compact Interactive Drop Target */}
+        <div
+          role={isConnected ? 'button' : undefined}
+          tabIndex={isConnected ? 0 : undefined}
+          aria-label={isConnected ? 'Select or drop files to share' : undefined}
+          onClick={handleTriggerDropZone}
+          onKeyDown={handleDropZoneKeyDown}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`group relative w-full rounded-2xl transition-all duration-200 overflow-hidden select-none ${
+            !isConnected
+              ? 'border-[1.5px] border-dashed border-[#DCE3ED] dark:border-white/[0.09] bg-[#F5F7FB] dark:bg-[#07090f]/70 py-3 px-3.5 cursor-default'
+              : isDragOver
+              ? 'border-[1.5px] border-dashed border-[#2563EB] dark:border-blue-400 bg-[#EAF1FF] dark:bg-blue-500/15 py-3.5 px-3.5 sm:px-4 cursor-pointer scale-[1.005] shadow-md shadow-blue-500/10'
+              : 'border-[1.5px] border-dashed border-[#2563EB]/35 dark:border-white/[0.14] hover:border-[#2563EB] dark:hover:border-blue-400/60 bg-[#F5F7FB] dark:bg-[#07090f]/90 py-3 px-3.5 sm:px-4 cursor-pointer hover:bg-[#EAF1FF]/70 dark:hover:bg-blue-500/[0.05]'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-center text-left gap-3 min-w-0 w-full sm:w-auto">
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-200 ${
+                  !isConnected
+                    ? 'bg-[#FFFFFF] dark:bg-white/[0.05] border border-[#DCE3ED] dark:border-transparent text-[#64748B] dark:text-neutral-500'
+                    : isDragOver
+                    ? 'bg-[#2563EB] text-white scale-110 -translate-y-0.5 shadow-sm'
+                    : 'bg-[#EAF1FF] dark:bg-blue-500/15 border border-[#C7DAFF] dark:border-blue-400/20 text-[#2563EB] dark:text-blue-400 group-hover:scale-105'
+                }`}
+              >
+                <UploadCloud className={`w-4 h-4 ${isConnected && !isDragOver ? 'animate-float' : ''}`} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] sm:text-[13.5px] font-semibold text-[#111827] dark:text-neutral-100 leading-tight truncate">
+                  {!isConnected
+                    ? 'Connect a device to send files'
+                    : isDragOver
+                    ? 'Release files to send'
+                    : isMobileLayout
+                    ? 'Tap to share photos or files'
+                    : connectedPeersCount > 1
+                    ? `Drop files to send to ${connectedPeersCount} devices`
+                    : 'Drop files here to send'}
+                </p>
+                <p className="text-[11.5px] text-[#64748B] dark:text-neutral-400 leading-tight mt-0.5 truncate">
+                  {!isConnected
+                    ? 'Pair with a 6-digit code above first'
+                    : 'Direct transfer • No size limits'}
+                </p>
+              </div>
+            </div>
+
+            {isConnected && (
+              <button
+                type="button"
+                onClick={handleBrowseClick}
+                className="h-9 px-3.5 rounded-xl flex-shrink-0 inline-flex items-center justify-center gap-1.5 bg-[#FFFFFF] hover:bg-[#EAF1FF] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-[#111827] dark:text-white text-xs font-semibold border border-[#DCE3ED] hover:border-[#2563EB]/40 dark:border-white/15 dark:ring-1 dark:ring-white/10 shadow-[0_1px_2px_rgba(17,24,39,0.05)] dark:shadow-[0_4px_14px_-4px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.14)] transition-all duration-200 active:scale-[0.97] cursor-pointer w-full sm:w-auto"
+              >
+                <span>Choose files</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {/* Integrated Recent & Active Transfers */}
+        {children}
       </div>
 
       {/* Mobile Native-Like File & Photo Bottom Sheet */}
       {isMobileLayout && (
         <MobileFileSheet
-          isOpen={isSheetOpen}
+          isOpen={effectiveSheetOpen}
           onClose={closeSheet}
           onSelectPhotos={() => triggerInputPicker(mediaInputRef)}
           onSelectFiles={() => triggerInputPicker(fileInputRef)}
@@ -258,4 +283,4 @@ export function DropZone({ isMobileLayout, isConnected, connectedPeersCount = 0,
       )}
     </div>
   );
-}
+});

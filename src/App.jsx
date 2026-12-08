@@ -1,8 +1,10 @@
-import React, { useState, useLayoutEffect } from 'react';
+import React, { useState, useLayoutEffect, useCallback, useMemo } from 'react';
 import { useMobileLayout } from './hooks/useMobileLayout';
 import { usePeer } from './hooks/usePeer';
 import { Navbar } from './components/Navbar';
 import { ConnectCard } from './components/ConnectCard';
+import { HolographicQrModal } from './components/HolographicQrModal';
+import { IncomingTransferToast } from './components/IncomingTransferToast';
 import { DropZone } from './components/DropZone';
 import { TransferList } from './components/TransferList';
 import { TextShare } from './components/TextShare';
@@ -32,10 +34,13 @@ export default function App() {
     transfers,
     messages,
     unreadTextCount,
+    unreadTransferCount,
     sendText,
     clearMessages,
     removeMessage,
     resetUnreadTextCount,
+    markTransferRead,
+    resetUnreadTransferCount,
     connectToPeer,
     disconnect,
     disconnectPeer,
@@ -49,6 +54,37 @@ export default function App() {
   // Active section tab: 'files' or 'text'
   const [activeTab, setActiveTab] = useState('files');
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [showQr, setShowQr] = useState(false);
+  const [dismissedToastIds, setDismissedToastIds] = useState(() => new Set());
+
+  const handleToggleQr = useCallback(() => setShowQr((prev) => !prev), []);
+  const handleCloseQr = useCallback(() => setShowQr(false), []);
+
+  const handleDismissToast = useCallback(
+    (id) => {
+      setDismissedToastIds((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+      markTransferRead(id);
+    },
+    [markTransferRead]
+  );
+
+  const handleTransferDownloaded = useCallback(
+    (id) => {
+      setDismissedToastIds((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+      markTransferRead(id);
+    },
+    [markTransferRead]
+  );
 
   // Theme Management (light/dark with persistent state)
   const [theme, setTheme] = useState(() => {
@@ -72,7 +108,7 @@ export default function App() {
     return true;
   });
 
-  const handleToggleMascotAnimations = () => {
+  const handleToggleMascotAnimations = useCallback(() => {
     setMascotAnimationsEnabled((prev) => {
       const next = !prev;
       try {
@@ -82,7 +118,7 @@ export default function App() {
       }
       return next;
     });
-  };
+  }, []);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -94,7 +130,7 @@ export default function App() {
     } else {
       root.classList.add('light');
       root.classList.remove('dark');
-      if (metaThemeColor) metaThemeColor.setAttribute('content', '#e8ebf2');
+      if (metaThemeColor) metaThemeColor.setAttribute('content', '#F0F3F8');
     }
     try {
       localStorage.setItem('theme', theme);
@@ -103,7 +139,7 @@ export default function App() {
     }
   }, [theme]);
 
-  const handleCopyInvite = async () => {
+  const handleCopyInvite = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(shareableUrl);
       setCopiedInvite(true);
@@ -111,22 +147,47 @@ export default function App() {
     } catch (_err) {
       // ignore
     }
-  };
+  }, [shareableUrl]);
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    if (tab === 'text') {
-      resetUnreadTextCount();
-    }
-  };
+  const handleTabChange = useCallback(
+    (tab) => {
+      setActiveTab(tab);
+      if (tab === 'text') {
+        resetUnreadTextCount();
+      } else if (tab === 'files') {
+        resetUnreadTransferCount();
+      }
+    },
+    [resetUnreadTextCount, resetUnreadTransferCount]
+  );
 
   const isConnected = connectionStatus === 'connected';
-  const activeTransfersCount = transfers.filter((t) => t.status === 'sending' || t.status === 'receiving').length;
-  const isTransferring = activeTransfersCount > 0 || transfers.some((t) => t.status === 'pending');
+  const activeTransfersCount = transfers.filter(
+    (t) => t.status === 'sending' || t.status === 'receiving'
+  ).length;
+  const isTransferring =
+    activeTransfersCount > 0 || transfers.some((t) => t.status === 'pending');
   const completedCount = transfers.filter((t) => t.status === 'completed').length;
+  const fileTabBadgeCount =
+    activeTab !== 'files'
+      ? Math.max(unreadTransferCount, activeTransfersCount)
+      : unreadTransferCount > 0
+      ? unreadTransferCount
+      : activeTransfersCount;
+
+  const incomingNotifications = useMemo(
+    () =>
+      transfers.filter(
+        (t) =>
+          t.direction === 'receive' &&
+          (t.status === 'receiving' || t.status === 'completed') &&
+          !dismissedToastIds.has(t.id)
+      ),
+    [transfers, dismissedToastIds]
+  );
 
   return (
-    <div id="top" className="min-h-screen transition-colors duration-200 bg-[#e8ebf2] dark:bg-[#08090B] text-slate-900 dark:text-[#F5F6FA] flex flex-col">
+    <div id="top" className="min-h-screen transition-colors duration-200 bg-[#F0F3F8] dark:bg-[#08090B] text-[#111827] dark:text-[#F5F6FA] flex flex-col">
       {/* Subtle Connection-Aware Dynamic Ambient Background */}
       <DynamicAmbientBackground
         isMobile={isMobileLayout}
@@ -154,15 +215,33 @@ export default function App() {
         transfers={transfers}
         animationsDisabled={!mascotAnimationsEnabled}
         onToggleAnimations={handleToggleMascotAnimations}
+        suppressBubble={showQr}
+        onHelpOpen={handleCloseQr}
       />}
 
+      {/* Responsive Holographic QR Reveal (Desktop below mascot / Mobile centered modal) */}
+      <HolographicQrModal
+        isOpen={showQr}
+        isMobileLayout={isMobileLayout}
+        myCode={myCode}
+        shareableUrl={shareableUrl}
+        onClose={handleCloseQr}
+      />
+
+      {/* Floating Incoming File Notifications (Bottom-Right Desktop / Bottom Mobile) */}
+      <IncomingTransferToast
+        transfers={incomingNotifications}
+        onDismiss={handleDismissToast}
+        onDownloaded={handleTransferDownloaded}
+      />
+
       {/* Main Workspace (Centered) */}
-      <main id="sharing-workspace" className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-5 sm:gap-6">
+      <main id="sharing-workspace" className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex-1 flex flex-col gap-3.5 sm:gap-4">
         {/* Compact Error Pill */}
         {error && (
           <div
             role="alert"
-            className="mx-auto w-fit max-w-full bg-rose-50/95 dark:bg-rose-950/50 border border-rose-300/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-200 pl-2.5 pr-1.5 py-1 rounded-full flex items-center gap-2 text-[11px] sm:text-xs font-medium shadow-sm backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-200"
+            className="mx-auto w-fit max-w-full bg-rose-50/95 dark:bg-rose-950/50 border border-rose-300/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-200 pl-2.5 pr-1.5 py-1 rounded-full flex items-center gap-2 text-xs font-medium shadow-sm backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-200"
           >
             <span className="w-5 h-5 rounded-full bg-rose-500/15 dark:bg-rose-500/20 flex items-center justify-center flex-shrink-0">
               <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
@@ -186,18 +265,20 @@ export default function App() {
           connectedPeers={connectedPeers}
           pendingCodes={pendingCodes}
           shareableUrl={shareableUrl}
+          isQrOpen={showQr}
+          onToggleQr={handleToggleQr}
           onConnect={connectToPeer}
           onDisconnect={disconnect}
           onDisconnectPeer={disconnectPeer}
           onRegenerateCode={regenerateCode}
         />
 
-        {/* 2. Mode Selector: Files vs Text & Clipboard (Compact 3D Glassy Segmented Capsule) */}
-        <div className="flex justify-center -my-0.5">
-          <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-[#d4dae6] dark:bg-[#0a0a10] border border-slate-300/90 dark:border-white/[0.08] shadow-inner backdrop-blur-md max-w-md w-full sm:w-auto">
-            {/* Smooth Animated Sliding Indicator Capsule (GPU Composited) */}
+        {/* 2. Mode Selector: File transfer vs Text & clipboard */}
+        <div className="flex justify-center">
+          <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-[#E4E9F2] dark:bg-[#0a0a10] border border-[#DCE3ED] dark:border-white/[0.08] shadow-inner max-w-md w-full sm:w-auto">
+            {/* Smooth Spring Sliding Indicator Capsule */}
             <span
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#f8f9fc] dark:bg-[#1c1c28] border border-blue-400/50 dark:border-white/[0.16] shadow-[0_2px_8px_rgba(15,23,42,0.1),0_1px_3px_rgba(37,99,235,0.14)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none will-change-transform"
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#FFFFFF] dark:bg-[#1c1c28] border border-[#DCE3ED] dark:border-white/[0.16] shadow-[0_2px_8px_rgba(17,24,39,0.08),0_1px_2px_rgba(37,99,235,0.08)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.35,0.64,1)] pointer-events-none will-change-transform"
               style={{
                 transform: activeTab === 'files' ? 'translate3d(0, 0, 0)' : 'translate3d(100%, 0, 0)',
                 backfaceVisibility: 'hidden',
@@ -209,17 +290,23 @@ export default function App() {
               aria-pressed={activeTab === 'files'}
               aria-controls="files-pane"
               onClick={() => handleTabChange('files')}
-              className={`relative z-10 flex items-center justify-center gap-2 py-2 px-4 sm:px-6 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
+              className={`relative z-10 h-10 flex items-center justify-center gap-2 px-4 sm:px-6 rounded-full text-[13px] font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
                 activeTab === 'files'
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                  ? 'text-[#111827] dark:text-white'
+                  : 'text-[#64748B] dark:text-neutral-400 hover:text-[#111827] dark:hover:text-neutral-200'
               }`}
             >
-              <Files className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'files' ? 'scale-110 text-blue-600 dark:text-blue-400' : ''}`} />
-              <span className="truncate">Files Transfer</span>
-              {activeTransfersCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 leading-none">
-                  {activeTransfersCount}
+              <Files className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'files' ? 'scale-110 text-[#2563EB] dark:text-blue-400' : ''}`} />
+              <span className="truncate">File transfer</span>
+              {fileTabBadgeCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none ${
+                    unreadTransferCount > 0
+                      ? 'bg-[#2563EB] text-white animate-pulse shadow-xs shadow-blue-500/30'
+                      : 'bg-[#EAF1FF] dark:bg-blue-500/20 text-[#2563EB] dark:text-blue-300'
+                  }`}
+                >
+                  {fileTabBadgeCount}
                 </span>
               )}
             </button>
@@ -229,16 +316,16 @@ export default function App() {
               aria-pressed={activeTab === 'text'}
               aria-controls="text-pane"
               onClick={() => handleTabChange('text')}
-              className={`relative z-10 flex items-center justify-center gap-2 py-2 px-4 sm:px-6 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
+              className={`relative z-10 h-10 flex items-center justify-center gap-2 px-4 sm:px-6 rounded-full text-[13px] font-semibold transition-colors duration-200 cursor-pointer select-none active:scale-95 ${
                 activeTab === 'text'
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200'
+                  ? 'text-[#111827] dark:text-white'
+                  : 'text-[#64748B] dark:text-neutral-400 hover:text-[#111827] dark:hover:text-neutral-200'
               }`}
             >
-              <ClipboardType className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'text' ? 'scale-110 text-emerald-600 dark:text-emerald-400' : ''}`} />
-              <span className="truncate">Text & Clipboard</span>
+              <ClipboardType className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'text' ? 'scale-110 text-[#059669] dark:text-emerald-400' : ''}`} />
+              <span className="truncate">Text &amp; clipboard</span>
               {unreadTextCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white animate-pulse leading-none shadow-xs shadow-emerald-500/30">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-[#059669] text-white animate-pulse leading-none shadow-xs shadow-emerald-500/30">
                   {unreadTextCount}
                 </span>
               )}
@@ -248,22 +335,22 @@ export default function App() {
 
         {/* 3. Tab Content */}
         <div className="sharing-panes">
-          <div id="files-pane" className="sharing-pane space-y-5" inert={activeTab !== 'files'}>
-            {/* File Drop Section */}
+          <div id="files-pane" className="sharing-pane" inert={activeTab !== 'files'}>
+            {/* Integrated File Drop & Recent Transfers Card */}
             <DropZone
               isMobileLayout={isMobileLayout}
               isConnected={isConnected}
               connectedPeersCount={connectedPeers.length}
               onSendFiles={sendFiles}
-            />
-
-            {/* Transfers Section */}
-            <TransferList
-              transfers={transfers}
-              onCancelTransfer={cancelTransfer}
-              onClearCompleted={clearCompletedTransfers}
-              onRemoveTransfer={removeTransfer}
-            />
+            >
+              <TransferList
+                transfers={transfers}
+                onCancelTransfer={cancelTransfer}
+                onClearCompleted={clearCompletedTransfers}
+                onRemoveTransfer={removeTransfer}
+                onTransferDownloaded={handleTransferDownloaded}
+              />
+            </DropZone>
           </div>
           <div id="text-pane" className="sharing-pane" inert={activeTab !== 'text'}>
             {/* Text & Clipboard Share Section */}

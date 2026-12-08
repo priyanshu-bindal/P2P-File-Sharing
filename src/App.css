@@ -63,14 +63,16 @@
 .sharing-panes { position: relative; overflow: clip; overflow-clip-margin: 40px; }
 .sharing-pane {
   opacity: 1;
-  transition: opacity 180ms ease-out, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sharing-pane[inert] {
   position: absolute;
   inset: 0 0 auto;
   visibility: hidden;
   opacity: 0;
-  transform: translateY(4px);
+  transform: translate3d(0, 6px, 0) scale(0.992);
   pointer-events: none;
   transition: opacity 150ms ease-out, transform 180ms ease-out, visibility 0s 150ms;
 }
@@ -105,28 +107,6 @@
 
 .animate-drawer-enter {
   animation: drawer-enter 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.qr-drawer {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 220ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.qr-drawer[aria-hidden="false"] {
-  grid-template-rows: 1fr;
-  transition-duration: 260ms;
-}
-
-.qr-drawer-content {
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 150ms ease-out, transform 220ms ease-out;
-}
-
-.qr-drawer[aria-hidden="false"] .qr-drawer-content {
-  opacity: 1;
-  transform: none;
 }
 
 @keyframes mascot-float {
@@ -229,8 +209,13 @@
               box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
               border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   backface-visibility: hidden;
-  will-change: transform;
   contain: layout style;
+}
+
+/* Promote to GPU layer only while actively hovered/tilting */
+.aesthetic-card:hover,
+.aesthetic-card[data-hovered="true"] {
+  will-change: transform;
 }
 
 /* When tracking cursor via requestAnimationFrame, eliminate transition lag */
@@ -364,20 +349,30 @@
   transform: scaleX(1);
 }
 
-/* Scoped Animated Dotted Connector for 3-Step Guide */
+/* Scoped Animated Dotted Connector for 3-Step Guide (100% GPU-composited) */
 @keyframes sixdrop-dots-flow {
-  0% { background-position: 0 0; }
-  100% { background-position: 24px 0; }
+  0% { transform: translate3d(-24px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .sixdrop-dotted-connector {
+  overflow: hidden;
+  height: 2px;
+}
+
+.sixdrop-dotted-connector::before {
+  content: '';
+  display: block;
+  width: calc(100% + 24px);
+  height: 100%;
   background-image: radial-gradient(circle, rgba(100, 116, 139, 0.45) 1px, transparent 1.2px);
   background-size: 8px 2px;
   background-repeat: repeat-x;
   animation: sixdrop-dots-flow 2.8s linear infinite;
+  will-change: transform;
 }
 
-.dark .sixdrop-dotted-connector {
+.dark .sixdrop-dotted-connector::before {
   background-image: radial-gradient(circle, rgba(156, 163, 175, 0.35) 1px, transparent 1.2px);
 }
 
@@ -531,6 +526,7 @@
 .sixdrop-ambient-root {
   --bg-px: 0px;
   --bg-py: 0px;
+  contain: strict;
 }
 
 .sixdrop-ambient-enter {
@@ -595,7 +591,7 @@
 
 /* Accessibility & Battery Saver: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .sixdrop-dotted-connector,
+  .sixdrop-dotted-connector::before,
   .sixdrop-thinking-dot,
   .sixdrop-ambient-float,
   .sixdrop-orbit-slow,
@@ -640,8 +636,9 @@
   opacity: 0;
 }
 
-button, [role="button"] {
+button, [role="button"], a {
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @layer base {
@@ -651,15 +648,9 @@ button, [role="button"] {
   button:enabled:active { scale: 0.98; }
 }
 
-@media (max-width: 767px), (hover: none) and (pointer: coarse) {
-  .qr-drawer, .qr-drawer[aria-hidden="false"] { transition-duration: 240ms; }
-  .qr-drawer-content { transform: none; transition: opacity 180ms ease-out; }
+@media (hover: none) and (pointer: coarse) {
   .aesthetic-card { transform: none; will-change: auto; }
-  .aesthetic-card::after, .animate-shimmer, .animate-radar { display: none; }
-  .animate-pulse, .animate-float, .animate-glow-breathe,
-  .animate-brand-gradient, .sixdrop-dotted-connector { animation: none; will-change: auto; }
-  [class*="backdrop-blur"] { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  [aria-hidden="true"][class*="blur-"] { filter: none; }
+  .aesthetic-card::after { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

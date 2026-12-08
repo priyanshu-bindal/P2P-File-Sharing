@@ -9,8 +9,60 @@ const Peer = PeerModule.Peer || PeerModule.default || PeerModule;
 const PEER_PREFIX = 'p2p-drop-';
 const PAIR_TIMEOUT_MS = 30_000;
 const CHUNK_SIZE = 16 * 1024; // 16 KB chunks as specified
+const READ_BATCH_SIZE = 512 * 1024; // 512 KB batched file reads (32 chunks per I/O call)
+const FRAME_BUDGET_MS = 5; // Yield to UI thread to maintain 60fps during large transfers
 const MAX_BUFFERED_AMOUNT = 64 * 1024; // 64 KB backpressure limit
 const IMAGE_EXTENSION_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
+
+function arraysEqual(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function yieldToUi() {
+  if (typeof document !== 'undefined' && document.hidden) {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  if (typeof requestAnimationFrame === 'function') {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function createSliceWorker() {
+  if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
+    return null;
+  }
+  let url = null;
+  try {
+    const code = `
+      self.onmessage = async function(e) {
+        const { id, slice } = e.data;
+        try {
+          let buf;
+          if (typeof FileReaderSync !== 'undefined') {
+            buf = new FileReaderSync().readAsArrayBuffer(slice);
+          } else {
+            buf = await slice.arrayBuffer();
+          }
+          self.postMessage({ id, buf }, [buf]);
+        } catch (err) {
+          self.postMessage({ id, error: err && err.message ? err.message : 'Read error' });
+        }
+      };
+    `;
+    url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    const worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    return worker;
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    return null;
+  }
+}
 
 /** Check whether a File is an image suitable for thumbnail preview. */
 function isImageFile(file) {
@@ -90,11 +142,12 @@ function waitForBuffer(dc, maxBuffered = MAX_BUFFERED_AMOUNT, isCancelledFn) {
 export function usePeer() {
   const [myCode, setMyCode] = useState(() => generateShortCode());
   const [connectionStatus, setConnectionStatus] = useState('idle'); // 'idle' | 'connecting' | 'connected' | 'disconnected'
-  const [connectedPeers, setConnectedPeers] = useState([]); // array of active peer codes: ['ABC123', 'XYZ789']
+  const [connectedPeers, setConnectedPeers] = useState([]); // array of active peer codes: ['482910', '915042']
   const [error, setError] = useState(null);
   const [transfers, setTransfers] = useState([]);
   const [messages, setMessages] = useState([]);
   const [unreadTextCount, setUnreadTextCount] = useState(0);
+  const [unreadTransferCount, setUnreadTransferCount] = useState(0);
   const [isReady, setIsReady] = useState(false);
 
   // Mutable refs to prevent stale closures and unnecessary re-renders
@@ -106,13 +159,21 @@ export function usePeer() {
   const myCodeRef = useRef(myCode);
   const cancelledTransfersRef = useRef(new Set());
   const receivingBuffersRef = useRef(new Map());
+  const pendingDeliveryAcksRef = useRef(new Map());
+  const unreadTransferIdsRef = useRef(new Set());
   const seenTextIds = useRef(new Set());
   const autoConnectAttemptedRef = useRef(false);
   const transfersRef = useRef(transfers);
 
-  // Sequential Send Queue
+  // Sequential Send Queue & Batched Progress/Worker Refs
   const sendQueueRef = useRef([]);
   const isProcessingQueueRef = useRef(false);
+  const pendingProgressRef = useRef(new Map());
+  const progressFlushHandleRef = useRef(null);
+  const progressFlushIsTimerRef = useRef(false);
+  const sliceWorkerRef = useRef(null);
+  const workerReqIdRef = useRef(0);
+  const workerCallbacksRef = useRef(new Map());
 
   // Keep refs synced via effect instead of during render
   useEffect(() => {
@@ -132,13 +193,13 @@ export function usePeer() {
     return true;
   }, []);
 
-  // Extract clean 6-char code from full PeerJS ID
+  // Extract clean 6-digit code from full PeerJS ID
   const extractCode = useCallback((peerId) => {
     if (!peerId) return '';
     return peerId.startsWith(PEER_PREFIX) ? peerId.slice(PEER_PREFIX.length) : peerId;
   }, []);
 
-  // Sync connected peers state from active connections map
+  // Sync connected peers state from active connections map (preserving stable refs)
   const syncConnectedPeers = useCallback(() => {
     const openCodes = [];
     const pending = [];
@@ -149,20 +210,100 @@ export function usePeer() {
         pending.push(code);
       }
     });
-    setConnectedPeers(openCodes);
-    setPendingCodes(pending);
+    setConnectedPeers((prev) => (arraysEqual(prev, openCodes) ? prev : openCodes));
+    setPendingCodes((prev) => (arraysEqual(prev, pending) ? prev : pending));
     if (openCodes.length > 0) {
-      setConnectionStatus('connected');
+      setConnectionStatus((prev) => (prev === 'connected' ? prev : 'connected'));
     } else {
-      setConnectionStatus(pending.length ? 'connecting' : 'idle');
+      const nextStatus = pending.length ? 'connecting' : 'idle';
+      setConnectionStatus((prev) => (prev === nextStatus ? prev : nextStatus));
     }
   }, []);
 
-  // Update a transfer by id
+  // Flush batched transfer progress patches once per frame
+  const flushProgressUpdates = useCallback(() => {
+    progressFlushHandleRef.current = null;
+    progressFlushIsTimerRef.current = false;
+    const patches = pendingProgressRef.current;
+    if (patches.size === 0) return;
+
+    const snapshot = new Map(patches);
+    patches.clear();
+
+    setTransfers((prev) => {
+      let changed = false;
+      const next = prev.map((t) => {
+        const patch = snapshot.get(t.id);
+        if (!patch) return t;
+        changed = true;
+        return { ...t, ...patch };
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
+  const scheduleProgressUpdate = useCallback(
+    (id, patch) => {
+      pendingProgressRef.current.set(id, patch);
+      if (progressFlushHandleRef.current !== null) return;
+
+      if (typeof document !== 'undefined' && !document.hidden && typeof requestAnimationFrame === 'function') {
+        progressFlushIsTimerRef.current = false;
+        progressFlushHandleRef.current = requestAnimationFrame(flushProgressUpdates);
+      } else {
+        progressFlushIsTimerRef.current = true;
+        progressFlushHandleRef.current = setTimeout(flushProgressUpdates, 16);
+      }
+    },
+    [flushProgressUpdates]
+  );
+
+  // Update a transfer by id (clearing any stale batched progress for that transfer)
   const updateTransfer = useCallback((id, patch) => {
+    pendingProgressRef.current.delete(id);
     setTransfers((prev) =>
       prev.map((t) => (t.id === id ? { ...t, ...(typeof patch === 'function' ? patch(t) : patch) } : t))
     );
+  }, []);
+
+  // Read a file slice off the main thread when Worker is available, with main-thread fallback
+  const readFileBatch = useCallback((slice) => {
+    if (!sliceWorkerRef.current) {
+      const w = createSliceWorker();
+      if (w) {
+        w.onmessage = (e) => {
+          const { id, buf, error: errMsg } = e.data || {};
+          const cb = workerCallbacksRef.current.get(id);
+          if (!cb) return;
+          workerCallbacksRef.current.delete(id);
+          if (errMsg) cb.reject(new Error(errMsg));
+          else cb.resolve(buf);
+        };
+        w.onerror = () => {
+          workerCallbacksRef.current.forEach((cb) => cb.reject(new Error('Worker read failed')));
+          workerCallbacksRef.current.clear();
+          w.terminate();
+          if (sliceWorkerRef.current === w) sliceWorkerRef.current = null;
+        };
+        sliceWorkerRef.current = w;
+      }
+    }
+
+    const worker = sliceWorkerRef.current;
+    if (!worker) {
+      return slice.arrayBuffer();
+    }
+
+    return new Promise((resolve, reject) => {
+      const id = ++workerReqIdRef.current;
+      workerCallbacksRef.current.set(id, { resolve, reject });
+      try {
+        worker.postMessage({ id, slice });
+      } catch {
+        workerCallbacksRef.current.delete(id);
+        slice.arrayBuffer().then(resolve, reject);
+      }
+    });
   }, []);
 
   const removeConnection = useCallback((conn, message) => {
@@ -176,6 +317,16 @@ export function usePeer() {
       if (record.connection === conn) {
         receivingBuffersRef.current.delete(id);
         updateTransfer(id, { status: 'failed', speed: 0, error: 'Sender disconnected' });
+      }
+    }
+    for (const [id, entry] of pendingDeliveryAcksRef.current) {
+      if (entry.expectedPeers.has(code) && !entry.confirmedPeers.has(code)) {
+        pendingDeliveryAcksRef.current.delete(id);
+        updateTransfer(id, {
+          status: 'failed',
+          speed: 0,
+          error: `${code} disconnected before confirming delivery`,
+        });
       }
     }
     syncConnectedPeers();
@@ -241,6 +392,9 @@ export function usePeer() {
               speed: 0,
             });
 
+            unreadTransferIdsRef.current.add(fileId);
+            setUnreadTransferCount(unreadTransferIdsRef.current.size);
+
             setTransfers((prev) => [
               {
                 id: fileId,
@@ -255,6 +409,7 @@ export function usePeer() {
                 totalBytes: size,
                 speed: 0,
                 downloadUrl: null,
+                createdAt: Date.now(),
               },
               ...prev,
             ]);
@@ -289,7 +444,7 @@ export function usePeer() {
                 ? Math.min(100, Math.round((record.bytesReceived / record.meta.size) * 100))
                 : 100;
 
-            updateTransfer(fileId, {
+            scheduleProgressUpdate(fileId, {
               bytesTransferred: record.bytesReceived,
               progress,
               speed: Math.round(record.speed),
@@ -320,7 +475,10 @@ export function usePeer() {
                 speed: 0,
                 downloadUrl,
                 blob,
+                completedAt: Date.now(),
               });
+              // Confirm receipt back to sender so sender only marks delivered after confirmation
+              sendPacket(conn, { type: 'file-received-ack', fileId });
             } catch (assembleErr) {
               console.error('Failed to reconstruct blob:', assembleErr);
               updateTransfer(fileId, {
@@ -328,9 +486,48 @@ export function usePeer() {
                 error: 'Failed to reconstruct received file',
                 speed: 0,
               });
+              sendPacket(conn, {
+                type: 'file-receive-failed',
+                fileId,
+                error: 'Failed to reconstruct received file',
+              });
             } finally {
               receivingBuffersRef.current.delete(fileId);
             }
+            break;
+          }
+
+          case 'file-received-ack': {
+            const { fileId } = data;
+            const entry = pendingDeliveryAcksRef.current.get(fileId);
+            if (!entry) break;
+            entry.confirmedPeers.add(remoteCode);
+            const allConfirmed = Array.from(entry.expectedPeers).every((code) =>
+              entry.confirmedPeers.has(code)
+            );
+            if (allConfirmed) {
+              pendingDeliveryAcksRef.current.delete(fileId);
+              updateTransfer(fileId, {
+                status: 'completed',
+                progress: 100,
+                bytesTransferred: entry.size,
+                speed: 0,
+                completedAt: Date.now(),
+              });
+            }
+            break;
+          }
+
+          case 'file-receive-failed': {
+            const { fileId, error: remoteError } = data;
+            const entry = pendingDeliveryAcksRef.current.get(fileId);
+            if (!entry) break;
+            pendingDeliveryAcksRef.current.delete(fileId);
+            updateTransfer(fileId, {
+              status: 'failed',
+              speed: 0,
+              error: remoteError || `Delivery failed on ${remoteCode}`,
+            });
             break;
           }
 
@@ -394,13 +591,13 @@ export function usePeer() {
       conn.on('error', (err) => removeConnection(conn,
         `Connection to ${remoteCode} failed: ${err.message || err.type}. Check the network and retry.`));
     },
-    [extractCode, rememberText, removeConnection, syncConnectedPeers, updateTransfer]
+    [extractCode, rememberText, removeConnection, scheduleProgressUpdate, syncConnectedPeers, updateTransfer]
   );
 
   const connectToPeer = useCallback((code) => {
     const target = sanitizeCode(code);
     if (!isShareCode(target)) {
-      setError('Enter the six-character share code.');
+      setError('Enter the 6-digit share code.');
       return;
     }
     if (target === myCodeRef.current) {
@@ -463,6 +660,7 @@ export function usePeer() {
     });
 
     receivingBuffersRef.current.delete(transferId);
+    pendingDeliveryAcksRef.current.delete(transferId);
 
     updateTransfer(transferId, {
       status: 'cancelled',
@@ -511,32 +709,23 @@ export function usePeer() {
       let lastBytes = 0;
       let currentSpeed = 0;
       let isCancelled = false;
+      let frameStart = performance.now();
 
-      // 2. Stream 16 KB chunks to all connected peers with backpressure
-      for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+      // 2. Read file in 512 KB batches (off main thread when Worker is supported) and stream 16 KB chunks
+      const chunksPerBatch = Math.max(1, Math.floor(READ_BATCH_SIZE / CHUNK_SIZE));
+      for (let batchStartChunk = 0; batchStartChunk < totalChunks; batchStartChunk += chunksPerBatch) {
         if (cancelledTransfersRef.current.has(fileId)) {
           isCancelled = true;
           break;
         }
 
-        // Refresh active connections
-        activeConns = activeConns.filter((c) => c && c.open);
-        if (activeConns.length === 0) {
-          updateTransfer(fileId, {
-            status: 'failed',
-            speed: 0,
-            error: 'All connected peers disconnected during transfer',
-          });
-          isCancelled = true;
-          break;
-        }
+        const batchStart = batchStartChunk * CHUNK_SIZE;
+        const batchEndChunk = Math.min(totalChunks, batchStartChunk + chunksPerBatch);
+        const batchEnd = Math.min(batchEndChunk * CHUNK_SIZE, size);
 
-        const start = chunkIndex * CHUNK_SIZE;
-        const end = Math.min(start + CHUNK_SIZE, size);
-        const slice = file.slice(start, end);
-        let buffer;
+        let batchBuffer;
         try {
-          buffer = await slice.arrayBuffer();
+          batchBuffer = await readFileBatch(file.slice(batchStart, batchEnd));
         } catch {
           for (const conn of activeConns) sendPacket(conn, { type: 'file-cancel', fileId });
           updateTransfer(fileId, { status: 'failed', speed: 0, error: 'Could not read the selected file' });
@@ -544,51 +733,97 @@ export function usePeer() {
           break;
         }
 
-        // Broadcast chunk to every connected peer
-        for (const conn of activeConns) {
-          const dc = conn.dataChannel || conn._dc;
-          if (dc && dc.bufferedAmount > MAX_BUFFERED_AMOUNT) {
-            await waitForBuffer(dc, MAX_BUFFERED_AMOUNT, () => cancelledTransfersRef.current.has(fileId));
-          }
+        frameStart = performance.now();
 
+        for (let chunkIndex = batchStartChunk; chunkIndex < batchEndChunk; chunkIndex++) {
           if (cancelledTransfersRef.current.has(fileId)) {
             isCancelled = true;
             break;
           }
 
-          if (!sendPacket(conn, { type: 'file-chunk', fileId, chunkIndex, data: buffer })) {
-            removeConnection(conn, `Lost connection to ${extractCode(conn.peer)} during transfer.`);
+          // Refresh active connections
+          activeConns = activeConns.filter((c) => c && c.open);
+          if (activeConns.length === 0) {
+            updateTransfer(fileId, {
+              status: 'failed',
+              speed: 0,
+              error: 'All connected peers disconnected during transfer',
+            });
+            isCancelled = true;
+            break;
+          }
+
+          const localStart = (chunkIndex - batchStartChunk) * CHUNK_SIZE;
+          const localEnd = Math.min(localStart + CHUNK_SIZE, batchBuffer.byteLength);
+          const buffer = batchBuffer.slice(localStart, localEnd);
+
+          // Broadcast chunk to every connected peer
+          for (const conn of activeConns) {
+            const dc = conn.dataChannel || conn._dc;
+            if (dc && dc.bufferedAmount > MAX_BUFFERED_AMOUNT) {
+              await waitForBuffer(dc, MAX_BUFFERED_AMOUNT, () => cancelledTransfersRef.current.has(fileId));
+              frameStart = performance.now();
+            }
+
+            if (cancelledTransfersRef.current.has(fileId)) {
+              isCancelled = true;
+              break;
+            }
+
+            if (!sendPacket(conn, { type: 'file-chunk', fileId, chunkIndex, data: buffer })) {
+              removeConnection(conn, `Lost connection to ${extractCode(conn.peer)} during transfer.`);
+            }
+          }
+
+          if (isCancelled) {
+            break;
+          }
+
+          bytesSent += buffer.byteLength;
+
+          // Smooth speed calculations (batched via rAF)
+          const now = performance.now();
+          const elapsed = (now - lastTime) / 1000;
+          if (elapsed >= 0.18 || chunkIndex === totalChunks - 1) {
+            const bytesDelta = bytesSent - lastBytes;
+            const instantaneousSpeed = elapsed > 0 ? bytesDelta / elapsed : 0;
+            currentSpeed = currentSpeed === 0 ? instantaneousSpeed : currentSpeed * 0.7 + instantaneousSpeed * 0.3;
+            lastTime = now;
+            lastBytes = bytesSent;
+
+            const progress = size > 0 ? Math.min(100, Math.round((bytesSent / size) * 100)) : 100;
+            scheduleProgressUpdate(fileId, {
+              bytesTransferred: bytesSent,
+              progress,
+              speed: Math.round(currentSpeed),
+            });
+          }
+
+          // Keep main thread responsive for 60fps mobile animations and touch gestures
+          if (performance.now() - frameStart >= FRAME_BUDGET_MS) {
+            await yieldToUi();
+            frameStart = performance.now();
           }
         }
 
         if (isCancelled) {
           break;
         }
-
-        bytesSent += buffer.byteLength;
-
-        // Smooth speed calculations
-        const now = performance.now();
-        const elapsed = (now - lastTime) / 1000;
-        if (elapsed >= 0.2 || chunkIndex === totalChunks - 1) {
-          const bytesDelta = bytesSent - lastBytes;
-          const instantaneousSpeed = elapsed > 0 ? bytesDelta / elapsed : 0;
-          currentSpeed = currentSpeed === 0 ? instantaneousSpeed : currentSpeed * 0.7 + instantaneousSpeed * 0.3;
-          lastTime = now;
-          lastBytes = bytesSent;
-
-          const progress = size > 0 ? Math.min(100, Math.round((bytesSent / size) * 100)) : 100;
-          updateTransfer(fileId, {
-            bytesTransferred: bytesSent,
-            progress,
-            speed: Math.round(currentSpeed),
-          });
-        }
       }
 
       if (isCancelled) {
         continue;
       }
+
+      const expectedPeers = new Set(
+        activeConns.map((c) => extractCode(c.peer)).filter(Boolean)
+      );
+      const ackEntry = {
+        expectedPeers,
+        confirmedPeers: new Set(),
+        size,
+      };
+      pendingDeliveryAcksRef.current.set(fileId, ackEntry);
 
       let finished = 0;
       for (const conn of activeConns) {
@@ -597,21 +832,40 @@ export function usePeer() {
         }
         if (!cancelledTransfersRef.current.has(fileId) && sendPacket(conn, { type: 'file-complete', fileId })) finished++;
       }
-      if (cancelledTransfersRef.current.has(fileId)) continue;
-      if (finished < recipientCount) {
+      if (cancelledTransfersRef.current.has(fileId)) {
+        pendingDeliveryAcksRef.current.delete(fileId);
+        continue;
+      }
+      if (finished < recipientCount || expectedPeers.size === 0) {
+        pendingDeliveryAcksRef.current.delete(fileId);
         updateTransfer(fileId, { status: 'failed', speed: 0, error: `Finished sending to ${finished} of ${recipientCount} devices.` });
         continue;
       }
-      updateTransfer(fileId, {
-        status: 'completed',
-        progress: 100,
-        bytesTransferred: size,
-        speed: 0,
-      });
+
+      const alreadyConfirmed = Array.from(expectedPeers).every((code) =>
+        ackEntry.confirmedPeers.has(code)
+      );
+      if (alreadyConfirmed) {
+        pendingDeliveryAcksRef.current.delete(fileId);
+        updateTransfer(fileId, {
+          status: 'completed',
+          progress: 100,
+          bytesTransferred: size,
+          speed: 0,
+          completedAt: Date.now(),
+        });
+      } else {
+        updateTransfer(fileId, {
+          status: 'confirming',
+          progress: 100,
+          bytesTransferred: size,
+          speed: 0,
+        });
+      }
     }
 
     isProcessingQueueRef.current = false;
-  }, [extractCode, removeConnection, updateTransfer]);
+  }, [extractCode, readFileBatch, removeConnection, scheduleProgressUpdate, updateTransfer]);
 
   // Send multiple files to ALL currently connected peers
   const sendFiles = useCallback(
@@ -651,6 +905,7 @@ export function usePeer() {
           recipientCount: recipientCodes.length,
           recipientCodes,
           previewUrl,
+          createdAt: Date.now(),
           _file: file,
         };
       });
@@ -744,7 +999,7 @@ export function usePeer() {
           setMyCode(generateShortCode());
         } else if (err.type === 'peer-unavailable') {
           // PeerJS reports an expired offer on Peer, with the target ID in the message.
-          const code = err.message.match(/p2p-drop-([A-Z0-9]{6})$/)?.[1];
+          const code = err.message.match(/p2p-drop-(\d{6})$/)?.[1];
           const conn = connectionsRef.current.get(code);
           if (conn && !conn.open) removeConnection(conn, `Device ${code} was not found. Check its code and retry.`);
           else if (!code) setError(err.message);
@@ -789,10 +1044,25 @@ export function usePeer() {
     };
   }, [myCode, connectToPeer, setupConnection, removeConnection]);
 
-  // Clean up Object URLs when hook unmounts
+  // Clean up Object URLs, pending progress flush, and slice worker when hook unmounts
   useEffect(() => {
+    const pendingAcks = pendingDeliveryAcksRef.current;
+    const workerCallbacks = workerCallbacksRef.current;
+    const pendingProgress = pendingProgressRef.current;
     return () => {
       transfersRef.current.forEach(revokeTransferUrls);
+      pendingAcks.clear();
+      pendingProgress.clear();
+      if (progressFlushHandleRef.current !== null) {
+        if (progressFlushIsTimerRef.current) clearTimeout(progressFlushHandleRef.current);
+        else cancelAnimationFrame(progressFlushHandleRef.current);
+        progressFlushHandleRef.current = null;
+      }
+      if (sliceWorkerRef.current) {
+        sliceWorkerRef.current.terminate();
+        sliceWorkerRef.current = null;
+      }
+      workerCallbacks.clear();
     };
   }, []);
 
@@ -810,17 +1080,38 @@ export function usePeer() {
           revokeTransferUrls(t);
         }
       });
-      return prev.filter((t) => t.status === 'sending' || t.status === 'receiving' || t.status === 'pending');
+      return prev.filter((t) =>
+        t.status === 'sending' ||
+        t.status === 'receiving' ||
+        t.status === 'pending' ||
+        t.status === 'confirming'
+      );
     });
   }, []);
 
+  const markTransferRead = useCallback((transferId) => {
+    if (!transferId) return;
+    if (unreadTransferIdsRef.current.delete(transferId)) {
+      setUnreadTransferCount(unreadTransferIdsRef.current.size);
+    }
+  }, []);
+
+  const resetUnreadTransferCount = useCallback(() => {
+    if (unreadTransferIdsRef.current.size > 0) {
+      unreadTransferIdsRef.current.clear();
+      setUnreadTransferCount(0);
+    }
+  }, []);
+
   const removeTransfer = useCallback((transferId) => {
+    markTransferRead(transferId);
+    pendingDeliveryAcksRef.current.delete(transferId);
     setTransfers((prev) => {
       const target = prev.find((t) => t.id === transferId);
       revokeTransferUrls(target);
       return prev.filter((t) => t.id !== transferId);
     });
-  }, []);
+  }, [markTransferRead]);
 
   // Broadcast text message to ALL connected peers
   const sendText = useCallback(
@@ -891,10 +1182,13 @@ export function usePeer() {
     transfers,
     messages,
     unreadTextCount,
+    unreadTransferCount,
     sendText,
     clearMessages,
     removeMessage,
     resetUnreadTextCount,
+    markTransferRead,
+    resetUnreadTransferCount,
     connectToPeer,
     disconnect,
     disconnectPeer,

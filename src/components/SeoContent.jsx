@@ -51,15 +51,15 @@ export const SeoContent = React.memo(function SeoContent() {
   return (
     <section
       aria-label="About Sixdrop"
-      className="relative z-10 w-full max-w-[860px] mx-auto px-4 sm:px-6 pt-8 pb-14 border-t border-slate-200/80 dark:border-[#252A33]/70 text-slate-700 dark:text-[#9CA3AF] flex flex-col gap-12 sm:gap-14"
+      className="relative z-10 w-full max-w-[860px] mx-auto px-4 sm:px-6 pt-8 pb-14 border-t border-[#DCE3ED] dark:border-[#252A33]/70 text-[#64748B] dark:text-[#9CA3AF] flex flex-col gap-12 sm:gap-14"
     >
       {/* 1. Compact Introduction & Three-Step Visual Guide */}
       <div id="how-it-works" ref={stepsRef} className="scroll-mt-24 flex flex-col gap-7 sm:gap-8">
         <div className="text-center max-w-md mx-auto">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.025em] text-slate-900 dark:text-[#F5F6FA]">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[#111827] dark:text-[#F5F6FA]">
             Sharing, simplified.
           </h2>
-          <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-[#9CA3AF]">
+          <p className="mt-1.5 text-xs sm:text-sm text-[#64748B] dark:text-[#9CA3AF]">
             Send files and text directly between your devices.
           </p>
         </div>
@@ -83,18 +83,18 @@ export const SeoContent = React.memo(function SeoContent() {
               }}
             >
               {/* Step Icon Node */}
-              <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white dark:bg-[#171A21] border border-slate-200/90 dark:border-[#252A33] shadow-xs dark:shadow-none flex items-center justify-center text-blue-600 dark:text-[#5295FF] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-blue-400/60 dark:group-hover:border-[#5295FF]/40">
+              <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFFFFF] dark:bg-[#171A21] border border-[#DCE3ED] dark:border-[#252A33] shadow-xs dark:shadow-none flex items-center justify-center text-[#2563EB] dark:text-[#5295FF] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-[#2563EB]/45 dark:group-hover:border-[#5295FF]/40">
                 <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
-                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-900 dark:bg-[#F5F6FA] text-white dark:text-[#08090B] text-[9px] font-bold flex items-center justify-center leading-none">
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#111827] dark:bg-[#F5F6FA] text-white dark:text-[#08090B] text-[9px] font-bold flex items-center justify-center leading-none">
                   {step}
                 </span>
               </div>
 
-              <h3 className="mt-3 text-[12px] sm:text-[13px] font-semibold text-slate-900 dark:text-[#F5F6FA] leading-tight">
+              <h3 className="mt-3 text-[12px] sm:text-[13px] font-semibold text-[#111827] dark:text-[#F5F6FA] leading-tight">
                 <span className="sm:hidden">{shortLabel}</span>
                 <span className="hidden sm:inline">{label}</span>
               </h3>
-              <p className="mt-1 text-[11px] sm:text-xs text-slate-600 dark:text-[#9CA3AF] leading-snug max-w-[190px]">
+              <p className="mt-1 text-[11px] sm:text-xs text-[#64748B] dark:text-[#9CA3AF] leading-snug max-w-[190px]">
                 {description}
               </p>
             </div>
@@ -104,11 +104,11 @@ export const SeoContent = React.memo(function SeoContent() {
 
       {/* 2. Compact Feature Strip */}
       <div id="benefits-section" className="scroll-mt-24 flex flex-col gap-4">
-        <h2 className="text-sm sm:text-[15px] font-semibold tracking-[-0.015em] text-slate-900 dark:text-[#F5F6FA]">
+        <h2 className="text-sm sm:text-[15px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-[#F5F6FA]">
           Designed for simplicity.
         </h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 rounded-2xl border border-slate-200/90 dark:border-[#252A33] bg-white/70 dark:bg-[#111318]/80 overflow-hidden">
+        <div className="grid grid-cols-2 md:grid-cols-4 rounded-2xl border border-[#DCE3ED] dark:border-[#252A33] bg-[#FFFFFF] dark:bg-[#111318]/80 shadow-[0_4px_16px_rgba(17,24,39,0.03)] dark:shadow-none overflow-hidden">
           {FEATURE_ITEMS.map(({ icon: Icon, title, description }, idx) => {
             const isTopRowMobile = idx < 2;
             const isLeftColMobile = idx % 2 === 0;
@@ -117,21 +117,21 @@ export const SeoContent = React.memo(function SeoContent() {
             return (
               <div
                 key={title}
-                className={`group p-3.5 sm:p-4 flex flex-col gap-2 transition-colors duration-150 hover:bg-slate-50/90 dark:hover:bg-[#171A21]/70 ${
+                className={`group p-3.5 sm:p-4 flex flex-col gap-2 transition-colors duration-150 hover:bg-[#F5F7FB] dark:hover:bg-[#171A21]/70 ${
                   isTopRowMobile ? 'border-b md:border-b-0' : ''
                 } ${
                   isLeftColMobile ? 'border-r' : 'md:border-r'
                 } ${
                   isLastDesktop ? 'md:border-r-0' : ''
-                } border-slate-200/80 dark:border-[#252A33]`}
+                } border-[#DCE3ED] dark:border-[#252A33]`}
               >
                 <div className="flex items-center gap-2">
-                  <Icon className="w-4 h-4 text-slate-500 dark:text-[#9CA3AF] group-hover:text-blue-600 dark:group-hover:text-[#5295FF] transition-[color,transform] duration-150 group-hover:scale-105 shrink-0" />
-                  <h3 className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-[#F5F6FA] leading-tight">
+                  <Icon className="w-4 h-4 text-[#64748B] dark:text-[#9CA3AF] group-hover:text-[#2563EB] dark:group-hover:text-[#5295FF] transition-[color,transform] duration-150 group-hover:scale-105 shrink-0" />
+                  <h3 className="text-xs sm:text-[13px] font-semibold text-[#111827] dark:text-[#F5F6FA] leading-tight">
                     {title}
                   </h3>
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-600 dark:text-[#9CA3AF] leading-snug">
+                <p className="text-[11px] sm:text-xs text-[#64748B] dark:text-[#9CA3AF] leading-snug">
                   {description}
                 </p>
               </div>
@@ -143,18 +143,18 @@ export const SeoContent = React.memo(function SeoContent() {
       {/* 3. Compact, Premium FAQ Card */}
       <div
         id="faq"
-        className="scroll-mt-24 w-full max-w-[860px] mx-auto rounded-[20px] sm:rounded-[22px] bg-white/80 dark:bg-[#111318]/90 border border-slate-200/90 dark:border-[#252A33] shadow-[0_8px_28px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.35)] overflow-hidden"
+        className="scroll-mt-24 w-full max-w-[860px] mx-auto rounded-[20px] sm:rounded-[22px] bg-[#FFFFFF] dark:bg-[#111318]/90 border border-[#DCE3ED] dark:border-[#252A33] shadow-[0_8px_24px_rgba(17,24,39,0.04)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.35)] overflow-hidden"
       >
         <div className="px-4 pt-5 pb-3.5 sm:px-7 sm:pt-6 sm:pb-4">
-          <h2 className="text-base sm:text-lg font-semibold tracking-[-0.02em] text-slate-900 dark:text-[#F5F6FA]">
+          <h2 className="text-base sm:text-lg font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F5F6FA]">
             Good to know
           </h2>
-          <p className="mt-1 text-xs sm:text-[13px] text-slate-500 dark:text-[#9CA3AF]">
+          <p className="mt-1 text-xs sm:text-[13px] text-[#64748B] dark:text-[#9CA3AF]">
             Short answers to common questions.
           </p>
         </div>
 
-        <div className="border-t border-slate-200/80 dark:border-[#252A33] divide-y divide-slate-200/80 dark:divide-[#252A33]">
+        <div className="border-t border-[#DCE3ED] dark:border-[#252A33] divide-y divide-[#DCE3ED] dark:divide-[#252A33]">
           {FAQ_ITEMS.map(({ question, answer }, index) => {
             const isOpen = openFaqIndex === index;
             const buttonId = `faq-trigger-${index}`;
@@ -165,8 +165,8 @@ export const SeoContent = React.memo(function SeoContent() {
                 key={question}
                 className={`transition-colors duration-150 ${
                   isOpen
-                    ? 'bg-slate-50/70 dark:bg-[#171A21]/55'
-                    : 'hover:bg-slate-50/85 dark:hover:bg-[#171A21]/45'
+                    ? 'bg-[#F5F7FB] dark:bg-[#171A21]/55'
+                    : 'hover:bg-[#F5F7FB]/80 dark:hover:bg-[#171A21]/45'
                 }`}
               >
                 <button
@@ -175,15 +175,15 @@ export const SeoContent = React.memo(function SeoContent() {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggleFaq(index)}
-                  className="group w-full px-4 py-3.5 sm:px-7 sm:py-4 flex items-center justify-between gap-4 text-left text-[13.5px] sm:text-[14.5px] font-medium text-slate-900 dark:text-[#F5F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-[#5295FF] cursor-pointer select-none"
+                  className="group w-full px-4 py-3.5 sm:px-7 sm:py-4 flex items-center justify-between gap-4 text-left text-[13.5px] sm:text-[14.5px] font-medium text-[#111827] dark:text-[#F5F6FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#5295FF] cursor-pointer select-none"
                 >
                   <span className="leading-snug">{question}</span>
                   <span
                     aria-hidden="true"
                     className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center shrink-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       isOpen
-                        ? 'bg-blue-50 border-blue-200/80 text-blue-600 dark:bg-[#5295FF]/15 dark:border-[#5295FF]/35 dark:text-[#5295FF]'
-                        : 'bg-slate-100/90 border-slate-200/80 text-slate-500 group-hover:bg-white group-hover:text-slate-700 dark:bg-[#171A21] dark:border-[#252A33] dark:text-[#9CA3AF] dark:group-hover:bg-[#222732] dark:group-hover:border-[#323946] dark:group-hover:text-[#F5F6FA]'
+                        ? 'bg-[#EAF1FF] border-[#C7DAFF] text-[#2563EB] dark:bg-[#5295FF]/15 dark:border-[#5295FF]/35 dark:text-[#5295FF]'
+                        : 'bg-[#F5F7FB] border-[#DCE3ED] text-[#64748B] group-hover:bg-[#FFFFFF] group-hover:text-[#111827] dark:bg-[#171A21] dark:border-[#252A33] dark:text-[#9CA3AF] dark:group-hover:bg-[#222732] dark:group-hover:border-[#323946] dark:group-hover:text-[#F5F6FA]'
                     }`}
                   >
                     <span className="faq-icon" />
@@ -199,7 +199,7 @@ export const SeoContent = React.memo(function SeoContent() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-4 pb-4 sm:px-7 sm:pb-5 pr-12 sm:pr-16 text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-[#9CA3AF]">
+                    <p className="px-4 pb-4 sm:px-7 sm:pb-5 pr-12 sm:pr-16 text-xs sm:text-[13px] leading-relaxed text-[#64748B] dark:text-[#9CA3AF]">
                       {answer}
                     </p>
                   </div>

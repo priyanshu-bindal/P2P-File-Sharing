@@ -25,8 +25,8 @@ export function formatETA(bytesRemaining, bytesPerSec) {
   return `${minutes}m ${remainingSecs}s left`;
 }
 
-// Unambiguous characters for readable 6-character room codes (no 0/O, 1/I, L)
-const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+// Numeric-only characters for 6-digit share codes
+const CODE_CHARS = '0123456789';
 
 export function generateShortCode(length = 6) {
   let result = '';
@@ -37,10 +37,10 @@ export function generateShortCode(length = 6) {
   return result;
 }
 
-// Sanitize user-entered code
+// Sanitize user-entered code to digits only
 export function sanitizeCode(code) {
   if (!code) return '';
-  return code.normalize('NFKC').replace(/\s/g, '').toUpperCase();
+  return String(code).normalize('NFKC').replace(/\D/g, '');
 }
 
 // Sanitize file names for cross-platform safe downloads
@@ -51,5 +51,5 @@ export function sanitizeFileName(name) {
 }
 
 export function isShareCode(code) {
-  return /^[A-Z0-9]{6}$/.test(code);
+  return /^\d{6}$/.test(code);
 }

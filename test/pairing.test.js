@@ -4,13 +4,16 @@ import { test } from 'node:test';
 import credentials from '../api/ice-servers.js';
 import { generateShortCode, sanitizeCode, isShareCode } from '../src/utils/formatters.js';
 
-test('keyboard input and invite codes use the same six-character validation', () => {
-  assert.equal(sanitizeCode(' \taB\u00a0c\n123 '), 'ABC123');
-  assert.equal(sanitizeCode('ａｂｃ１２３'), 'ABC123');
-  for (const value of ['', null, 'AB12', 'ABC1234', 'ABC-123']) {
+test('keyboard input and invite codes use the same six-digit numeric validation', () => {
+  assert.equal(sanitizeCode(' \t12\u00a03\n456 '), '123456');
+  assert.equal(sanitizeCode('１２３４５６'), '123456');
+  assert.equal(sanitizeCode('a1b2c3d4e5f6'), '123456');
+  for (const value of ['', null, '1234', '1234567', 'ABCDEF', '12AB34']) {
     assert.equal(isShareCode(sanitizeCode(value)), false);
   }
-  assert.ok(isShareCode(generateShortCode()));
+  const generated = generateShortCode();
+  assert.match(generated, /^\d{6}$/);
+  assert.ok(isShareCode(generated));
 });
 
 function request(method, origin) {
