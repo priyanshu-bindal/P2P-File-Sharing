@@ -1,5 +1,5 @@
 import React from 'react';
-import { Share2, Check } from 'lucide-react';
+import { Share2, Check, Menu } from 'lucide-react';
 import { AnimatedThemeToggler } from './AnimatedThemeToggler';
 
 const NAV_LINKS = [
@@ -111,7 +111,7 @@ export const Navbar = React.memo(function Navbar({
           </div>
 
           {/* Right: Real-Time Connection Indicator, Invite & Theme Switcher */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="nav-actions flex items-center gap-1.5 sm:gap-2">
             {/* Desktop Connection Status Pill */}
             <div
               title={statusTitle}
@@ -189,6 +189,37 @@ export const Navbar = React.memo(function Navbar({
               onThemeChange={onThemeChange}
               className="h-8 w-8 bg-[#F5F7FB] hover:bg-[#EAF1FF] dark:bg-[#171A21] dark:hover:bg-[#1F242D] border-[#DCE3ED] dark:border-[#252A33] shadow-none dark:shadow-none transition-[background-color,transform] duration-150"
             />
+            <button
+              type="button"
+              popoverTarget="mobile-navigation"
+              aria-label="Jump to section"
+              className="md:hidden inline-flex items-center justify-center rounded-full border bg-[#F5F7FB] dark:bg-[#171A21] border-[#DCE3ED] dark:border-[#252A33] text-[#64748B] dark:text-[#9CA3AF]"
+            >
+              <Menu className="size-4" />
+            </button>
+            <div
+              id="mobile-navigation"
+              popover="auto"
+              className="md:hidden rounded-2xl border border-[#DCE3ED] dark:border-[#252A33] bg-white dark:bg-[#111318] text-[#111827] dark:text-[#F5F6FA] shadow-lg p-1"
+            >
+              {[{ id: 'sharing-workspace', label: 'Share files & text' }, ...NAV_LINKS].map(({ id, label }) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  className="flex items-center min-h-11 px-4 rounded-xl text-[13px] font-medium hover:bg-[#F5F7FB] dark:hover:bg-[#171A21]"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.currentTarget.closest('[popover]').hidePopover();
+                    const section = document.getElementById(id);
+                    section.tabIndex = -1;
+                    section.focus({ preventScroll: true });
+                    scrollToSection(id);
+                  }}
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </nav>

@@ -27,6 +27,7 @@ function formatTime(timestamp) {
 }
 
 export const TextShare = React.memo(function TextShare({
+  compact,
   isConnected,
   connectedPeersCount = 0,
   messages = [],
@@ -72,7 +73,7 @@ export const TextShare = React.memo(function TextShare({
         setClipboardError('Clipboard reading not supported in this browser.');
       }
     } catch (err) {
-      setClipboardError('Clipboard access denied. Please paste directly (Ctrl+V / Cmd+V).');
+      setClipboardError(compact ? 'Touch and hold the text field to paste.' : 'Clipboard access denied. Please paste directly (Ctrl+V / Cmd+V).');
       setTimeout(() => setClipboardError(null), 3500);
     }
   };
@@ -94,7 +95,7 @@ export const TextShare = React.memo(function TextShare({
         {...spotlight}
         className="aesthetic-card w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:via-[#0b0d13] dark:to-[#08090e] border border-[#DCE3ED] dark:border-white/[0.11] rounded-3xl p-3.5 sm:px-5 sm:py-4 shadow-[0_10px_30px_rgba(17,24,39,0.05),0_1px_3px_rgba(17,24,39,0.04)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300"
       >
-        <div className="flex items-center justify-between gap-2.5 pb-2.5 mb-3 border-b border-[#DCE3ED] dark:border-white/[0.07]">
+        {!compact && <div className="flex items-center justify-between gap-2.5 pb-2.5 mb-3 border-b border-[#DCE3ED] dark:border-white/[0.07]">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-6 h-6 rounded-lg bg-[#EAF1FF] dark:bg-blue-500/15 border border-[#C7DAFF] dark:border-blue-400/20 text-[#2563EB] dark:text-blue-400 flex items-center justify-center flex-shrink-0">
               <Clipboard className="w-3.5 h-3.5" />
@@ -115,13 +116,14 @@ export const TextShare = React.memo(function TextShare({
             <Clipboard className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" />
             <span>Paste</span>
           </button>
-        </div>
+        </div>}
 
         {/* Text Area */}
         <form onSubmit={handleSend} className="space-y-3">
           <div className="relative">
             <textarea
               ref={textareaRef}
+              aria-label="Text to share"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -145,8 +147,14 @@ export const TextShare = React.memo(function TextShare({
           )}
 
           {/* Action Row */}
-          <div className="flex items-center justify-between gap-3 pt-0.5">
-            <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-neutral-500 tabular-nums">
+          <div className="compose-actions flex items-center justify-between gap-3 pt-0.5">
+            {compact && (
+              <button type="button" onClick={handlePasteClipboard} className="flex items-center gap-2 text-sm font-semibold">
+                <Clipboard className="size-4 text-[#2563EB] dark:text-blue-400" />
+                Paste
+              </button>
+            )}
+            <div className="text-stats flex items-center gap-2 text-xs text-[#64748B] dark:text-neutral-500 tabular-nums">
               <span>{inputText.length} chars</span>
               {inputText.length > 0 ? (
                 <>
@@ -191,7 +199,7 @@ export const TextShare = React.memo(function TextShare({
       </div>
 
       {/* 2. Shared Text Snippets List */}
-      <div className="space-y-2.5">
+      <div className="text-history space-y-2.5">
         {/* Header */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
@@ -218,7 +226,7 @@ export const TextShare = React.memo(function TextShare({
 
         {/* Message Items or Empty State */}
         {messages.length === 0 ? (
-          <div className="w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:to-[#090a0f] border border-[#DCE3ED] dark:border-white/[0.09] rounded-3xl p-6 text-center text-[#64748B] dark:text-neutral-500 shadow-[0_4px_14px_rgba(17,24,39,0.03)] dark:shadow-xs">
+          <div className="empty-text w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:to-[#090a0f] border border-[#DCE3ED] dark:border-white/[0.09] rounded-3xl p-6 text-center text-[#64748B] dark:text-neutral-500 shadow-[0_4px_14px_rgba(17,24,39,0.03)] dark:shadow-xs">
             <MessageSquare className="w-6 h-6 mx-auto mb-2 opacity-40 text-[#64748B] dark:text-neutral-400" />
             <p className="text-[13px] font-medium text-[#111827] dark:text-neutral-300">
               No shared text yet
@@ -240,7 +248,7 @@ export const TextShare = React.memo(function TextShare({
                   className="group relative bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:to-[#090a0f] border border-[#DCE3ED] dark:border-white/[0.1] hover:border-[#2563EB]/35 dark:hover:border-white/[0.16] rounded-2xl p-3.5 sm:p-4 transition-all duration-200 shadow-[0_4px_14px_rgba(17,24,39,0.04)] dark:shadow-xs animate-card-enter hover:-translate-y-0.5"
                 >
                   {/* Meta Bar */}
-                  <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#DCE3ED]/75 dark:border-white/[0.05]">
+                  <div className="message-meta flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#DCE3ED]/75 dark:border-white/[0.05]">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`text-[11px] font-medium px-2 py-0.5 rounded-full leading-none border tabular-nums ${

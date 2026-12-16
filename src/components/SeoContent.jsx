@@ -35,7 +35,7 @@ function useRevealOnView(ref) {
   return revealed;
 }
 
-export const SeoContent = React.memo(function SeoContent() {
+export const SeoContent = React.memo(function SeoContent({ compact }) {
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const stepsRef = useRef(null);
   const stepsVisible = useRevealOnView(stepsRef);
@@ -57,7 +57,7 @@ export const SeoContent = React.memo(function SeoContent() {
       <div id="how-it-works" ref={stepsRef} className="scroll-mt-24 flex flex-col gap-7 sm:gap-8">
         <div className="text-center max-w-md mx-auto">
           <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[#111827] dark:text-[#F5F6FA]">
-            Sharing, simplified.
+            {compact ? 'How it works' : 'Sharing, simplified.'}
           </h2>
           <p className="mt-1.5 text-xs sm:text-sm text-[#64748B] dark:text-[#9CA3AF]">
             Send files and text directly between your devices.
@@ -72,7 +72,7 @@ export const SeoContent = React.memo(function SeoContent() {
             className="sixdrop-dotted-connector pointer-events-none absolute top-[21px] sm:top-[23px] left-[16.666%] right-[16.666%] h-px"
           />
 
-          {HOW_IT_WORKS_STEPS.map(({ step, label, shortLabel, description, icon: Icon }, idx) => (
+          {HOW_IT_WORKS_STEPS.map(({ step, label, shortLabel, shortDescription, description, icon: Icon }, idx) => (
             <div
               key={step}
               className="group relative flex flex-col items-center text-center px-1"
@@ -95,7 +95,7 @@ export const SeoContent = React.memo(function SeoContent() {
                 <span className="hidden sm:inline">{label}</span>
               </h3>
               <p className="mt-1 text-[11px] sm:text-xs text-[#64748B] dark:text-[#9CA3AF] leading-snug max-w-[190px]">
-                {description}
+                {compact ? shortDescription : description}
               </p>
             </div>
           ))}
@@ -109,7 +109,7 @@ export const SeoContent = React.memo(function SeoContent() {
         </h2>
 
         <div className="grid grid-cols-2 md:grid-cols-4 rounded-2xl border border-[#DCE3ED] dark:border-[#252A33] bg-[#FFFFFF] dark:bg-[#111318]/80 shadow-[0_4px_16px_rgba(17,24,39,0.03)] dark:shadow-none overflow-hidden">
-          {FEATURE_ITEMS.map(({ icon: Icon, title, description }, idx) => {
+          {FEATURE_ITEMS.map(({ icon: Icon, title, shortTitle, description }, idx) => {
             const isTopRowMobile = idx < 2;
             const isLeftColMobile = idx % 2 === 0;
             const isLastDesktop = idx === FEATURE_ITEMS.length - 1;
@@ -128,7 +128,7 @@ export const SeoContent = React.memo(function SeoContent() {
                 <div className="flex items-center gap-2">
                   <Icon className="w-4 h-4 text-[#64748B] dark:text-[#9CA3AF] group-hover:text-[#2563EB] dark:group-hover:text-[#5295FF] transition-[color,transform] duration-150 group-hover:scale-105 shrink-0" />
                   <h3 className="text-xs sm:text-[13px] font-semibold text-[#111827] dark:text-[#F5F6FA] leading-tight">
-                    {title}
+                    {compact ? shortTitle : title}
                   </h3>
                 </div>
                 <p className="text-[11px] sm:text-xs text-[#64748B] dark:text-[#9CA3AF] leading-snug">
@@ -147,7 +147,7 @@ export const SeoContent = React.memo(function SeoContent() {
       >
         <div className="px-4 pt-5 pb-3.5 sm:px-7 sm:pt-6 sm:pb-4">
           <h2 className="text-base sm:text-lg font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F5F6FA]">
-            Good to know
+            {compact ? 'FAQ' : 'Good to know'}
           </h2>
           <p className="mt-1 text-xs sm:text-[13px] text-[#64748B] dark:text-[#9CA3AF]">
             Short answers to common questions.

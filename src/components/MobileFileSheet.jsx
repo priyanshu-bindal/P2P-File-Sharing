@@ -285,12 +285,12 @@ export const MobileFileSheet = React.memo(function MobileFileSheet({
     if (sheetRef.current) {
       sheetRef.current.style.transition = prefersReducedMotion
         ? 'none'
-        : 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)';
+        : 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)';
     }
     if (backdropRef.current) {
       backdropRef.current.style.transition = prefersReducedMotion
         ? 'none'
-        : 'opacity 260ms ease';
+        : 'opacity 200ms ease';
     }
 
     if (shouldDismiss) {
@@ -393,7 +393,7 @@ export const MobileFileSheet = React.memo(function MobileFileSheet({
         className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[2px]"
         style={{
           opacity: sheetVisible ? 1 : 0,
-          transition: prefersReducedMotion ? 'none' : 'opacity 260ms ease',
+          transition: prefersReducedMotion ? 'none' : 'opacity 200ms ease',
           willChange: 'opacity',
         }}
       />

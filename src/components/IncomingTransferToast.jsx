@@ -17,7 +17,7 @@ const IncomingToastItem = React.memo(function IncomingToastItem({
     <div
       role="status"
       aria-live={isCompleted ? 'assertive' : 'polite'}
-      className={`pointer-events-auto w-full rounded-2xl p-3 sm:p-3.5 border backdrop-blur-md transition-[transform,opacity,border-color] duration-200 animate-card-enter ${
+      className={`transfer-toast pointer-events-auto w-full rounded-2xl p-3 sm:p-3.5 border backdrop-blur-md transition-[transform,opacity,border-color] duration-200 animate-card-enter ${
         isCompleted
           ? 'bg-[#FFFFFF]/96 dark:bg-[#10131c]/95 border-[#A7F3D0] dark:border-emerald-500/35 shadow-[0_14px_34px_rgba(5,150,105,0.16),0_4px_12px_rgba(17,24,39,0.08)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.75),0_0_24px_-8px_rgba(16,185,129,0.28)]'
           : 'bg-[#FFFFFF]/96 dark:bg-[#10121a]/95 border-[#C5D8FF] dark:border-blue-500/30 shadow-[0_14px_34px_rgba(37,99,235,0.14),0_4px_12px_rgba(17,24,39,0.07)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.75),0_0_24px_-8px_rgba(37,99,235,0.25)]'

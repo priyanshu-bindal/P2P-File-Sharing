@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect, useCallback, useMemo } from 'react';
-import { useMobileLayout } from './hooks/useMobileLayout';
+import { useCompactLayout, useMobileLayout } from './hooks/useMobileLayout';
 import { usePeer } from './hooks/usePeer';
 import { Navbar } from './components/Navbar';
 import { ConnectCard } from './components/ConnectCard';
@@ -21,6 +21,7 @@ import {
 import './App.css';
 
 export default function App() {
+  const compact = useCompactLayout();
   const isMobileLayout = useMobileLayout();
   const {
     myCode,
@@ -186,6 +187,17 @@ export default function App() {
     [transfers, dismissedToastIds]
   );
 
+  const transferList = useMemo(() => compact && !transfers.length ? null : (
+    <TransferList
+      compact={compact}
+      transfers={transfers}
+      onCancelTransfer={cancelTransfer}
+      onClearCompleted={clearCompletedTransfers}
+      onRemoveTransfer={removeTransfer}
+      onTransferDownloaded={handleTransferDownloaded}
+    />
+  ), [compact, transfers, cancelTransfer, clearCompletedTransfers, removeTransfer, handleTransferDownloaded]);
+
   return (
     <div id="top" className="min-h-screen transition-colors duration-200 bg-[#F0F3F8] dark:bg-[#08090B] text-[#111827] dark:text-[#F5F6FA] flex flex-col">
       {/* Subtle Connection-Aware Dynamic Ambient Background */}
@@ -260,6 +272,7 @@ export default function App() {
 
         {/* 1. Connect Card: Pair device or enter friend's code */}
         <ConnectCard
+          compact={compact}
           myCode={myCode}
           isReady={isReady}
           connectedPeers={connectedPeers}
@@ -274,7 +287,7 @@ export default function App() {
         />
 
         {/* 2. Mode Selector: File transfer vs Text & clipboard */}
-        <div className="flex justify-center">
+        <div className="mode-switch flex justify-center" role="group" aria-label="Sharing mode">
           <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-[#E4E9F2] dark:bg-[#0a0a10] border border-[#DCE3ED] dark:border-white/[0.08] shadow-inner max-w-md w-full sm:w-auto">
             {/* Smooth Spring Sliding Indicator Capsule */}
             <span
@@ -297,7 +310,7 @@ export default function App() {
               }`}
             >
               <Files className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'files' ? 'scale-110 text-[#2563EB] dark:text-blue-400' : ''}`} />
-              <span className="truncate">File transfer</span>
+              <span className="truncate">{compact ? 'Files' : 'File transfer'}</span>
               {fileTabBadgeCount > 0 && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none ${
@@ -323,7 +336,7 @@ export default function App() {
               }`}
             >
               <ClipboardType className={`w-3.5 h-3.5 transition-transform duration-200 ${activeTab === 'text' ? 'scale-110 text-[#059669] dark:text-emerald-400' : ''}`} />
-              <span className="truncate">Text &amp; clipboard</span>
+              <span className="truncate">{compact ? 'Text' : 'Text & clipboard'}</span>
               {unreadTextCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-[#059669] text-white animate-pulse leading-none shadow-xs shadow-emerald-500/30">
                   {unreadTextCount}
@@ -338,23 +351,19 @@ export default function App() {
           <div id="files-pane" className="sharing-pane" inert={activeTab !== 'files'}>
             {/* Integrated File Drop & Recent Transfers Card */}
             <DropZone
+              compact={compact}
               isMobileLayout={isMobileLayout}
               isConnected={isConnected}
               connectedPeersCount={connectedPeers.length}
               onSendFiles={sendFiles}
             >
-              <TransferList
-                transfers={transfers}
-                onCancelTransfer={cancelTransfer}
-                onClearCompleted={clearCompletedTransfers}
-                onRemoveTransfer={removeTransfer}
-                onTransferDownloaded={handleTransferDownloaded}
-              />
+              {transferList}
             </DropZone>
           </div>
           <div id="text-pane" className="sharing-pane" inert={activeTab !== 'text'}>
             {/* Text & Clipboard Share Section */}
             <TextShare
+              compact={compact}
               isConnected={isConnected}
               connectedPeersCount={connectedPeers.length}
               messages={messages}
@@ -368,7 +377,7 @@ export default function App() {
       </main>
 
       {/* 4. Compact Informational Sections (Below the Fold) */}
-      <SeoContent />
+      <SeoContent compact={compact} />
 
       {/* Minimal Footer */}
       <Footer

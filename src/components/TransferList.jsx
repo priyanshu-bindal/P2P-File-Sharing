@@ -18,6 +18,7 @@ const IMAGE_NAME_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 const MAX_RECENT_NON_ACTIVE = 2;
 
 const TransferCardItem = React.memo(function TransferCardItem({
+  compact,
   transfer,
   onCancelTransfer,
   onRemoveTransfer,
@@ -63,7 +64,7 @@ const TransferCardItem = React.memo(function TransferCardItem({
     : 'bg-[#EAF1FF] dark:bg-cyan-500/10 text-[#087DAF] dark:text-cyan-400 border-[#C7DAFF] dark:border-cyan-500/20';
 
   return (
-    <div className="group relative bg-[#F5F7FB] dark:bg-white/[0.03] border border-[#DCE3ED] dark:border-white/[0.09] hover:border-[#2563EB]/35 dark:hover:border-blue-400/35 rounded-xl px-3 py-2.5 transition-all duration-200 animate-card-enter">
+    <div className="transfer-row group relative bg-[#F5F7FB] dark:bg-white/[0.03] border border-[#DCE3ED] dark:border-white/[0.09] hover:border-[#2563EB]/35 dark:hover:border-blue-400/35 rounded-xl px-3 py-2.5 transition-all duration-200 animate-card-enter">
       <div className="flex items-center justify-between gap-2.5">
         {/* File Details (Left) */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -100,14 +101,14 @@ const TransferCardItem = React.memo(function TransferCardItem({
 
           {/* Title & Compact Metadata */}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="transfer-name flex items-center gap-1.5 min-w-0">
               <span
                 className="font-semibold text-[13px] text-[#111827] dark:text-neutral-100 truncate block leading-tight"
                 title={transfer.name}
               >
                 {transfer.name}
               </span>
-              <span className="flex-shrink-0 text-[10.5px] font-medium px-1.5 py-0.5 rounded-full leading-none bg-[#FFFFFF] dark:bg-white/[0.06] border border-[#DCE3ED] dark:border-white/[0.08] text-[#64748B] dark:text-neutral-300 tabular-nums">
+              <span className="transfer-direction flex-shrink-0 text-[10.5px] font-medium px-1.5 py-0.5 rounded-full leading-none bg-[#FFFFFF] dark:bg-white/[0.06] border border-[#DCE3ED] dark:border-white/[0.08] text-[#64748B] dark:text-neutral-300 tabular-nums">
                 {isSender
                   ? transfer.recipientCount > 1
                     ? `To ${transfer.recipientCount}`
@@ -118,14 +119,18 @@ const TransferCardItem = React.memo(function TransferCardItem({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] text-[#64748B] dark:text-neutral-400 leading-none tabular-nums">
+            <div className="transfer-status flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] text-[#64748B] dark:text-neutral-400 leading-none tabular-nums">
               <span>{formatBytes(transfer.totalBytes)}</span>
 
               {isCompleted && (
                 <>
                   <span className="text-[#DCE3ED] dark:text-neutral-600">•</span>
                   <span className="text-[#059669] dark:text-emerald-400 font-medium">
-                    {isSender ? 'Delivered' : 'Received'}
+                    {compact && !isSender && transfer.senderCode
+                      ? 'From ' + transfer.senderCode
+                      : compact && isSender && transfer.recipientCount > 1
+                      ? 'Delivered to ' + transfer.recipientCount
+                      : isSender ? 'Delivered' : 'Received'}
                   </span>
                 </>
               )}
@@ -201,7 +206,7 @@ const TransferCardItem = React.memo(function TransferCardItem({
               className="h-8 inline-flex items-center gap-1 px-3 rounded-full bg-[#ECFDF5] hover:bg-[#D1FAE5] dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-[#059669] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-500/30 text-xs font-semibold transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Save</span>
+              <span className="max-md:sr-only">Save</span>
             </a>
           )}
 
@@ -210,6 +215,7 @@ const TransferCardItem = React.memo(function TransferCardItem({
               type="button"
               onClick={() => onCancelTransfer(transfer.id)}
               className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full bg-[#FFFFFF] hover:bg-rose-50 dark:bg-white/[0.05] dark:hover:bg-rose-500/20 text-[#64748B] hover:text-rose-600 dark:text-neutral-300 dark:hover:text-rose-300 text-xs font-medium border border-[#DCE3ED] dark:border-white/[0.08] transition-all duration-150 active:scale-95 cursor-pointer"
+              aria-label={compact ? "Cancel " + transfer.name : undefined}
               title="Cancel transfer"
             >
               <X className="w-3 h-3" />
@@ -222,7 +228,7 @@ const TransferCardItem = React.memo(function TransferCardItem({
               type="button"
               onClick={() => onRemoveTransfer(transfer.id)}
               className="w-7 h-7 flex items-center justify-center rounded-full opacity-70 sm:opacity-45 sm:group-hover:opacity-100 hover:bg-[#FFFFFF] dark:hover:bg-white/[0.08] text-[#64748B] hover:text-[#111827] dark:hover:text-neutral-200 transition-all duration-150 active:scale-90 cursor-pointer"
-              aria-label="Remove transfer"
+              aria-label={compact ? "Remove " + transfer.name : "Remove transfer"}
               title="Remove"
             >
               <X className="w-3.5 h-3.5" />
@@ -234,7 +240,7 @@ const TransferCardItem = React.memo(function TransferCardItem({
       {/* Progress Bar */}
       {isActive && (
         <div className="mt-2">
-          <div className="w-full h-1.5 rounded-full bg-[#FFFFFF] dark:bg-neutral-900 border border-[#DCE3ED]/70 dark:border-transparent overflow-hidden relative">
+          <div role="progressbar" aria-label={transfer.name} aria-valuenow={transfer.progress} className="w-full h-1.5 rounded-full bg-[#FFFFFF] dark:bg-neutral-900 border border-[#DCE3ED]/70 dark:border-transparent overflow-hidden relative">
             <div
               className={`h-full origin-left transition-transform duration-150 ease-linear rounded-full ${
                 isSender
@@ -255,7 +261,19 @@ const TransferCardItem = React.memo(function TransferCardItem({
  * Prioritize active/pending/confirming transfers and newly received files at the top,
  * placing older transfers into an expandable history list.
  */
-function partitionTransfers(transfers) {
+function partitionTransfers(transfers, compact) {
+  if (compact) {
+    // The peer hook prepends new items. Keep in-flight controls visible even beyond the first three.
+    const topTransfers = [];
+    const olderTransfers = [];
+    for (const transfer of transfers) {
+      const finished = ['completed', 'failed', 'cancelled'].includes(transfer.status);
+      const list = topTransfers.length < 3 || !finished ? topTransfers : olderTransfers;
+      list.push(transfer);
+    }
+    return { topTransfers, olderTransfers };
+  }
+
   const activeOrPending = [];
   const newlyReceived = [];
   const finishedOther = [];
@@ -287,6 +305,7 @@ function partitionTransfers(transfers) {
 }
 
 export const TransferList = React.memo(function TransferList({
+  compact,
   transfers,
   onCancelTransfer,
   onClearCompleted,
@@ -296,8 +315,8 @@ export const TransferList = React.memo(function TransferList({
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const { topTransfers, olderTransfers } = useMemo(
-    () => partitionTransfers(transfers || []),
-    [transfers]
+    () => partitionTransfers(transfers || [], compact),
+    [transfers, compact]
   );
 
   if (!transfers || transfers.length === 0) {
@@ -312,7 +331,7 @@ export const TransferList = React.memo(function TransferList({
   );
 
   return (
-    <div className="w-full mt-3 pt-3 border-t border-[#DCE3ED] dark:border-white/[0.07] space-y-2">
+    <div className="transfer-list w-full mt-3 pt-3 border-t border-[#DCE3ED] dark:border-white/[0.07] space-y-2">
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -338,10 +357,11 @@ export const TransferList = React.memo(function TransferList({
             type="button"
             onClick={onClearCompleted}
             className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full bg-[#F5F7FB] hover:bg-[#EAF1FF] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-[#64748B] dark:text-neutral-300 hover:text-[#111827] dark:hover:text-white text-[11px] font-medium border border-[#DCE3ED] dark:border-white/[0.08] transition-all duration-150 active:scale-95 cursor-pointer"
+            aria-label="Clear finished transfers"
             title="Clear finished transfers"
           >
             <Trash2 className="w-3 h-3" />
-            <span>Clear finished</span>
+            <span>{compact ? 'Clear' : 'Clear finished'}</span>
           </button>
         )}
       </div>
@@ -351,6 +371,7 @@ export const TransferList = React.memo(function TransferList({
         {topTransfers.map((transfer) => (
           <TransferCardItem
             key={transfer.id}
+            compact={compact}
             transfer={transfer}
             onCancelTransfer={onCancelTransfer}
             onRemoveTransfer={onRemoveTransfer}
@@ -369,7 +390,7 @@ export const TransferList = React.memo(function TransferList({
             className="w-full h-8 px-3 rounded-xl flex items-center justify-between text-xs font-medium text-[#64748B] hover:text-[#111827] dark:text-neutral-400 dark:hover:text-neutral-100 bg-[#F5F7FB]/80 hover:bg-[#F5F7FB] dark:bg-white/[0.02] dark:hover:bg-white/[0.05] border border-[#DCE3ED]/80 dark:border-white/[0.06] transition-colors cursor-pointer"
           >
             <span className="tabular-nums">
-              {historyOpen ? 'Hide older transfers' : `Older transfers (${olderTransfers.length})`}
+              {compact ? (historyOpen ? 'Show less' : 'View all (' + transfers.length + ')') : historyOpen ? 'Hide older transfers' : `Older transfers (${olderTransfers.length})`}
             </span>
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -379,15 +400,17 @@ export const TransferList = React.memo(function TransferList({
           </button>
 
           <div
+            inert={compact && !historyOpen}
             aria-hidden={!historyOpen}
             className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               historyOpen ? 'grid-rows-[1fr] opacity-100 mt-1.5' : 'grid-rows-[0fr] opacity-0'
             }`}
           >
             <div className="min-h-0 overflow-hidden space-y-1.5">
-              {olderTransfers.map((transfer) => (
+              {(!compact || historyOpen) && olderTransfers.map((transfer) => (
                 <TransferCardItem
                   key={transfer.id}
+                  compact={compact}
                   transfer={transfer}
                   onCancelTransfer={onCancelTransfer}
                   onRemoveTransfer={onRemoveTransfer}

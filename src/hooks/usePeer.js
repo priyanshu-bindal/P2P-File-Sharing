@@ -1164,10 +1164,11 @@ export function usePeer() {
   }, []);
 
   const regenerateCode = useCallback(() => {
+    clearError();
     disconnect();
     const freshCode = generateShortCode();
     setMyCode(freshCode);
-  }, [disconnect]);
+  }, [clearError, disconnect]);
 
   return {
     myCode,
