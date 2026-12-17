@@ -93,23 +93,23 @@ export const TextShare = React.memo(function TextShare({
       {/* 1. Composer Card */}
       <div
         {...spotlight}
-        className="aesthetic-card w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:via-[#0b0d13] dark:to-[#08090e] border border-[#DCE3ED] dark:border-white/[0.11] rounded-3xl p-3.5 sm:px-5 sm:py-4 shadow-[0_10px_30px_rgba(17,24,39,0.05),0_1px_3px_rgba(17,24,39,0.04)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300"
+        className="aesthetic-card w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:via-[#0b0d13] dark:to-[#08090e] border border-[#DCE3ED] dark:border-white/[0.11] rounded-3xl p-3 sm:px-4 shadow-[0_10px_30px_rgba(17,24,39,0.05),0_1px_3px_rgba(17,24,39,0.04)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300"
       >
         <form onSubmit={handleSend}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                <PenLine size={20} />
+              <span className="grid size-9 place-items-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <PenLine size={17} />
               </span>
               <div>
-                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">Quick note</h2>
+                <h2 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">Quick note</h2>
                 <p className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                   <span className={`size-1.5 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-slate-400'}`} />
                   {isConnected ? connectedPeersCount > 1 ? `To ${connectedPeersCount} devices` : 'Device connected' : 'Not paired'}
                 </p>
               </div>
             </div>
-            <svg aria-hidden="true" viewBox="0 0 180 64" className="w-24 sm:w-40 shrink-0 text-blue-500 dark:text-sky-400">
+            <svg aria-hidden="true" viewBox="0 0 180 64" className="w-20 sm:w-28 shrink-0 text-blue-500 dark:text-sky-400">
               <path d="M3 43C34 59 87 12 60 14S59 81 129 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 5" strokeLinecap="round"/>
               <circle cx="4" cy="43" r="3" fill="currentColor"/>
               <g transform="rotate(9 148 32)">
@@ -129,9 +129,9 @@ export const TextShare = React.memo(function TextShare({
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={!isConnected}
-            rows={3}
-            placeholder={isConnected ? 'Write a note, paste a link or drop in some code?' : 'Connect a device above to share text'}
-            className="note-paper my-3 block w-full resize-y bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 disabled:cursor-not-allowed"
+            rows={2}
+            placeholder={isConnected ? 'Write or paste text, links or code\u2026' : 'Connect a device to share text'}
+            className="note-paper my-2 block w-full resize-y bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 disabled:cursor-not-allowed"
           />
 
           {clipboardError && (
@@ -141,14 +141,14 @@ export const TextShare = React.memo(function TextShare({
           )}
 
           {/* Action Row */}
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center justify-between gap-2">
             <button type="button" onClick={handlePasteClipboard} title="Paste from your clipboard"
               className="flex h-10 items-center gap-2 rounded-xl bg-blue-500/10 px-3 text-[13px] font-semibold text-blue-700 dark:text-blue-300 transition-colors hover:bg-blue-500/20 active:scale-95">
               <Clipboard size={16} /> Paste
             </button>
             <span className="hidden sm:block mr-auto ml-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {inputText.length} chars
-              {inputText.trim() ? ` ? ${inputText.trim().split(/\s+/).length} words` : isConnected && ' ? Ctrl/? + Enter'}
+              {inputText.trim() ? ` \u00b7 ${inputText.trim().split(/\s+/).length} words` : isConnected && ' \u00b7 Ctrl/\u2318 + Enter'}
             </span>
             <div className="flex items-center gap-2">
               {inputText.trim().length > 0 && (

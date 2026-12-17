@@ -954,10 +954,10 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
 
 #text-pane .note-paper {
   --rule: rgb(100 135 190 / 20%);
-  min-height: 96px;
+  min-height: 60px;
   padding: 0 6px;
-  line-height: 32px;
-  background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+  line-height: 30px;
+  background-image: repeating-linear-gradient(transparent 0 29px, var(--rule) 29px 30px);
   background-attachment: local;
   caret-color: #509aff;
 }
@@ -967,4 +967,38 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
 }
 @media (max-width: 640px) {
   #text-pane .note-paper { font-size: 16px; }
+}
+
+@media (width >= 48rem) {
+  .pair-card .share-code {
+    padding: 13px 16px 14px;
+    border-radius: 17px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 98% 0%, #0686c4, transparent 70%),
+      linear-gradient(125deg, #354bd5, #1659d5 50%, #103888);
+    box-shadow: inset 0 1px 1px #ffffff40;
+    mask: radial-gradient(circle at 100% 50%, transparent 8px, black 9px);
+  }
+  .pair-card .ticket-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 74px;
+    height: 36px;
+    padding-inline: 12px;
+    background-color: #081c5a42;
+    border: 1px solid #ffffff47;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: background-color .18s;
+  }
+  .pair-card .ticket-action:is(:hover,[aria-expanded="true"]) { background-color: #ffffff38; }
+  .pair-card .pair-grid { grid-template-columns: 1.08fr 28px 1fr; gap: 10px; }
+  .pair-card .pair-grid form { padding-block: 8px; }
+  .pair-card .pair-heading { border: none; padding-bottom: 0; }
+  .pair-card .pair-grid form input { border-radius: 12px; }
+  .pair-card .pair-grid form button[type=submit] { border-radius: 12px; }
 }

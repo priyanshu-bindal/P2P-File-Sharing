@@ -128,7 +128,7 @@ export const ConnectCard = React.memo(function ConnectCard({
                   <Radio className="w-3.5 h-3.5" />
                 </div>
                 <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-neutral-100 truncate">
-                  Peer pairing
+                  {compact ? 'Peer pairing' : 'Pair devices'}
                 </h2>
               </div>
 
@@ -174,6 +174,86 @@ export const ConnectCard = React.memo(function ConnectCard({
           {/* Compact Two-Column Pairing Grid */}
           <div className="pair-grid relative md:z-[2] grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 md:gap-3.5 items-stretch">
             {/* LEFT: Share Your Code */}
+            {!compact ? (
+            <div className="share-code relative isolate flex flex-col justify-between gap-2 min-w-0">
+              <svg aria-hidden="true" viewBox="0 0 180 180" className="absolute -z-10 -right-12 -top-6 w-48 pointer-events-none" fill="none" stroke="white">
+                <g transform="rotate(-28 90 90)" opacity=".23" strokeWidth=".85" strokeDasharray="1 3" strokeLinecap="round">
+                  <circle cx="90" cy="90" r="72" />
+                  {[18, 36, 52, 65].map(rx => <ellipse key={rx} cx="90" cy="90" rx={rx} ry="72" />)}
+                  {[-54,-36,-18,0,18,36,54].map(y => <ellipse key={y} cx="90" cy={90+y} rx={Math.sqrt(5184-y*y)} ry="8" />)}
+                </g>
+                <ellipse cx="90" cy="90" rx="88" ry="24" transform="rotate(-27 90 90)" opacity=".34" />
+                <circle cx="123" cy="51" r="3" fill="white" />
+              </svg>
+              <div className="code-label flex items-center justify-between gap-2 min-h-[22px]">
+                <span role={compact ? "heading" : undefined} aria-level={compact ? 2 : undefined} className="text-xs font-semibold text-white">Your share code</span>
+                <button
+                  type="button"
+                  onClick={handleRegenerate}
+                  title="Generate a new numeric code"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-white/90 hover:text-white"
+                >
+                  <RefreshCw className={`w-3 h-3 transition-transform duration-500 ${isRotating ? 'rotate-180 text-[#2563EB] dark:text-blue-400' : ''}`} />
+                  <span>New</span>
+                </button>
+              </div>
+              {/* Click-to-Copy Prominent Numeric Code Display */}
+              <div
+                onClick={handleCopyCode}
+                role="button"
+                tabIndex={0}
+                aria-label={`Your share code is ${myCode || 'loading'}. Click to copy`}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleCopyCode();
+                  }
+                }}
+                aria-live={compact ? "polite" : undefined}
+                title="Click to copy your 6-digit code"
+                className="group/code flex w-fit max-w-full items-center gap-3 rounded-lg text-white focus-visible:outline-2"
+              >
+                <span className="inline-flex gap-3 font-mono text-[clamp(26px,8vw,34px)] leading-tight font-bold tracking-[.06em] select-text">
+                  {formattedMyCode.map((chunk, idx) => <span key={idx}>{chunk}</span>)}
+                </span>
+                <span className="grid size-8 place-items-center rounded-full bg-white/15 group-hover/code:bg-white/30 transition-colors" title={copiedCode ? 'Copied' : 'Copy code'}>
+                  {copiedCode ? <Check size={17} /> : <Copy size={15} />}
+                  <span className="sr-only" aria-live="polite">{copiedCode ? 'Copied' : 'Copy'}</span>
+                </span>
+              </div>
+              {/* Secondary Share Actions */}
+              <div className="share-actions grid grid-cols-[1fr_auto] gap-2">
+                <button
+                  type="button"
+                  aria-live={compact ? "polite" : undefined}
+                  onClick={handleCopyLink}
+                  className="ticket-action"
+                >
+                  {copiedLink ? (
+                    <>
+                    <Check size={16} /> Link copied
+                    </>
+                  ) : (
+                    <>
+                    <Link2 size={16} />
+                      <span>Copy link</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-qr-toggle="true"
+                  aria-expanded={isQrOpen}
+                  aria-controls="invite-qr"
+                  onClick={onToggleQr}
+                  className="ticket-action aria-expanded:bg-white/30"
+                >
+                  <QrCode size={16} />
+                  <span>{isQrOpen ? 'Hide' : compact ? 'QR code' : 'QR'}</span>
+                </button>
+              </div>
+            </div>
+            ) : (
             <div className="share-code flex flex-col justify-between gap-2 min-w-0">
               <div className="code-label flex items-center justify-between gap-2 min-h-[22px]">
                 <span role={compact ? "heading" : undefined} aria-level={compact ? 2 : undefined} className="text-xs font-medium text-[#111827] dark:text-neutral-200 flex items-center gap-1.5">
@@ -277,6 +357,8 @@ export const ConnectCard = React.memo(function ConnectCard({
                 </button>
               </div>
             </div>
+
+            )}
 
             {/* CENTER: P2P Bridge Divider */}
             <div className="hidden md:flex md:flex-col items-center justify-center gap-2 md:px-0.5">
