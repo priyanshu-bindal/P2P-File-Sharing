@@ -50,7 +50,7 @@ export const SeoContent = React.memo(function SeoContent({ compact }) {
 
   return (
     <section
-      aria-label="About Sixdrop"
+      aria-label="About SixDrop"
       className="relative z-10 w-full max-w-[860px] mx-auto px-4 sm:px-6 pt-8 pb-14 border-t border-[#DCE3ED] dark:border-[#252A33]/70 text-[#64748B] dark:text-[#9CA3AF] flex flex-col gap-12 sm:gap-14"
     >
       {/* 1. Compact Introduction & Three-Step Visual Guide */}

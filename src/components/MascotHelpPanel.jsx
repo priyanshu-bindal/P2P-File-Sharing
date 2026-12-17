@@ -66,7 +66,7 @@ function computeGuidePlacement(robotRect) {
 
   // Measure central content elements that overlap the panel's vertical band
   const contentNodes = [
-    ...document.querySelectorAll('#sharing-workspace > *, section[aria-label="About Sixdrop"] > *'),
+    ...document.querySelectorAll('#sharing-workspace > *, section[aria-label="About SixDrop"] > *'),
   ];
 
   let contentLeft = vw;
@@ -174,7 +174,7 @@ function getRobotHandPoint(robotRect) {
 }
 
 /**
- * Interactive Sixdrop Guide with:
+ * Interactive SixDrop Guide with:
  * - Intelligent non-overlapping side margin placement & ResizeObserver collision detection
  * - Curved holographic orb launch & return animations
  * - Collapsible edge launcher + temporary overlay fallback on smaller laptops/tablets
@@ -421,7 +421,7 @@ export function MascotHelpPanel({
     const ro =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(recheckPlacement) : null;
     const workspaceEl = document.getElementById('sharing-workspace');
-    const seoEl = document.querySelector('section[aria-label="About Sixdrop"]');
+    const seoEl = document.querySelector('section[aria-label="About SixDrop"]');
     if (ro) {
       if (workspaceEl) ro.observe(workspaceEl);
       if (seoEl) ro.observe(seoEl);
@@ -585,7 +585,7 @@ export function MascotHelpPanel({
             id="mascot-help-title"
             className="text-sm font-semibold tracking-tight text-slate-900 dark:text-[#F5F6FA]"
           >
-            Sixdrop Guide
+            SixDrop Guide
           </h2>
         </div>
         <button
@@ -811,7 +811,7 @@ export function MascotHelpPanel({
           className="inline-flex items-center gap-2 h-9 pl-3 pr-3.5 rounded-full bg-white/95 dark:bg-[#111318]/95 backdrop-blur-md border border-blue-300/70 dark:border-[#5295FF]/35 text-xs font-semibold text-slate-800 dark:text-[#F5F6FA] shadow-md hover:border-blue-400 dark:hover:border-[#5295FF]/60 transition-all active:scale-95 cursor-pointer"
         >
           <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-[#5295FF]" />
-          <span>Sixdrop Guide</span>
+          <span>SixDrop Guide</span>
         </button>
         <button
           type="button"

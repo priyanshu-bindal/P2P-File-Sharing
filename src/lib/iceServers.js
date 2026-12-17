@@ -1,13 +1,31 @@
+import { backoff } from './link.js';
+
+export function validateRelay({ iceServers, ttl }, now = Date.now()) {
+  if (!Array.isArray(iceServers) || !iceServers.length || !Number.isFinite(ttl)) return 0;
+  let remaining = ttl * 1000;
+  for (const server of iceServers) {
+    const urls = [server.urls].flat();
+    const expiry = Number(server.username?.split(':')[0]) * 1000;
+    if (!urls.length || !urls.every(url => /^turns?:[^\s]+$/i.test(url)) ||
+        typeof server.credential !== 'string' || !server.credential.trim() || !Number.isFinite(expiry)) return 0;
+    remaining = Math.min(remaining, expiry - now);
+  }
+  return remaining > 30000 ? remaining : 0;
+}
+
 // Without a private relay, retain PeerJS's own ICE configuration.
-export async function configureRelay(signal, onConfig, onError) {
-  if (import.meta.env.VITE_TURN_ENABLED !== 'true') return;
+export async function configureRelay(signal, onConfig, onError, enabled = import.meta.env?.VITE_TURN_ENABLED === 'true') {
+  if (!enabled) return;
   let timer;
   let refreshAt = 0;
   let loading = false;
+  let failures = 0;
+  let lastRequest = -Infinity;
 
   async function refresh() {
-    if (signal.aborted || loading) return;
+    if (signal.aborted || loading || !navigator.onLine) return;
     loading = true;
+    lastRequest = Date.now();
     clearTimeout(timer);
     const request = new AbortController();
     const abort = () => request.abort();
@@ -20,31 +38,38 @@ export async function configureRelay(signal, onConfig, onError) {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { iceServers, ttl } = await response.json();
-      if (!iceServers?.length || !Number.isFinite(ttl) || ttl <= 0) throw new Error('Invalid relay configuration');
+      const remaining = validateRelay({ iceServers, ttl });
+      if (!remaining) throw new Error('Invalid relay configuration');
       if (!signal.aborted) {
         onConfig({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...iceServers] });
-        delay = ttl * 800; // Renew at 80% of the credential lifetime.
+        failures = 0;
+        delay = remaining * 0.8;
       }
-    } catch (err) {
-      if (!signal.aborted) onError(`Could not refresh TURN credentials (${err.message}). Restricted networks may fail to pair.`);
+    } catch {
+      delay = backoff(failures++);
+      if (!signal.aborted) onError('relay');
     } finally {
       clearTimeout(timeout);
       signal.removeEventListener('abort', abort);
       loading = false;
       if (!signal.aborted) {
         refreshAt = Date.now() + delay;
-        timer = setTimeout(refresh, delay);
+        if (failures < 5) timer = setTimeout(refresh, delay);
       }
     }
   }
 
-  const resume = () => {
-    if (!document.hidden && Date.now() >= refreshAt) refresh();
+  const resume = (reason) => {
+    const rejected = reason === 'auth' && Date.now() - lastRequest >= 60000;
+    if (!document.hidden && (rejected || Date.now() >= refreshAt)) return refresh();
   };
   document.addEventListener('visibilitychange', resume);
+  window.addEventListener('online', resume, { signal });
+  window.addEventListener('pageshow', resume, { signal });
   signal.addEventListener('abort', () => {
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', resume);
   }, { once: true });
   await refresh();
+  return resume;
 }

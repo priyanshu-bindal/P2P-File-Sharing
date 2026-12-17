@@ -1,3 +1,5 @@
+import { monitor, backoff, diagnose } from '../lib/link';
+import { streamFile, recipient, checksum } from '../lib/stream';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PeerModule from 'peerjs';
 import { configureRelay } from '../lib/iceServers';
@@ -8,10 +10,6 @@ const Peer = PeerModule.Peer || PeerModule.default || PeerModule;
 
 const PEER_PREFIX = 'p2p-drop-';
 const PAIR_TIMEOUT_MS = 30_000;
-const CHUNK_SIZE = 16 * 1024; // 16 KB chunks as specified
-const READ_BATCH_SIZE = 512 * 1024; // 512 KB batched file reads (32 chunks per I/O call)
-const FRAME_BUDGET_MS = 5; // Yield to UI thread to maintain 60fps during large transfers
-const MAX_BUFFERED_AMOUNT = 64 * 1024; // 64 KB backpressure limit
 const IMAGE_EXTENSION_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 
 function arraysEqual(a, b) {
@@ -20,16 +18,6 @@ function arraysEqual(a, b) {
     if (a[i] !== b[i]) return false;
   }
   return true;
-}
-
-function yieldToUi() {
-  if (typeof document !== 'undefined' && document.hidden) {
-    return new Promise((resolve) => setTimeout(resolve, 0));
-  }
-  if (typeof requestAnimationFrame === 'function') {
-    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-  }
-  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function createSliceWorker() {
@@ -93,52 +81,6 @@ function revokeTransferUrls(transfer) {
   }
 }
 
-/**
- * Backpressure handler: pauses if data channel buffer is high, awaits 'bufferedamountlow'
- * Supports early abort if transfer is cancelled
- */
-function waitForBuffer(dc, maxBuffered = MAX_BUFFERED_AMOUNT, isCancelledFn) {
-  if (!dc || dc.bufferedAmount <= maxBuffered) {
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => {
-    let resolved = false;
-
-    const cleanup = () => {
-      if (resolved) return;
-      resolved = true;
-      if (dc?.removeEventListener) {
-        dc.removeEventListener('bufferedamountlow', onLow);
-      }
-      clearInterval(pollTimer);
-      clearTimeout(safetyTimer);
-      resolve();
-    };
-
-    const onLow = () => cleanup();
-
-    if (dc?.addEventListener) {
-      try {
-        dc.bufferedAmountLowThreshold = Math.max(16 * 1024, Math.floor(maxBuffered / 2));
-        dc.addEventListener('bufferedamountlow', onLow, { once: true });
-      } catch (_e) {
-        // Fallback to polling if unsupported
-      }
-    }
-
-    const pollTimer = setInterval(() => {
-      if (isCancelledFn?.() || !dc || dc.bufferedAmount <= maxBuffered) {
-        cleanup();
-      }
-    }, 20);
-
-    const safetyTimer = setTimeout(() => {
-      cleanup();
-    }, 5000);
-  });
-}
-
 export function usePeer() {
   const [myCode, setMyCode] = useState(() => generateShortCode());
   const [connectionStatus, setConnectionStatus] = useState('idle'); // 'idle' | 'connecting' | 'connected' | 'disconnected'
@@ -153,7 +95,20 @@ export function usePeer() {
   // Mutable refs to prevent stale closures and unnecessary re-renders
   const peerRef = useRef(null);
   const connectionsRef = useRef(new Map()); // Map<remoteCode, conn>
-  const connectionTimers = useRef(new Map());
+  const [session] = useState(() => crypto.randomUUID());
+  const [health, setHealth] = useState({});
+  const [signalState, setSignalState] = useState('');
+  const retrySignal = useRef(null);
+  const refreshRelay = useRef(null);
+  const completed = useRef(new Map());
+  const publish = useCallback((code, state, reason) => {
+    setHealth(prev => {
+      const next = { ...prev };
+      if (state) next[code] = { state, reason };
+      else delete next[code];
+      return next;
+    });
+  }, []);
   const [pendingCodes, setPendingCodes] = useState([]);
   const isReadyRef = useRef(false);
   const myCodeRef = useRef(myCode);
@@ -204,9 +159,9 @@ export function usePeer() {
     const openCodes = [];
     const pending = [];
     connectionsRef.current.forEach((conn, code) => {
-      if (conn && conn.open) {
+      if (conn && conn.open && !conn.paused) {
         openCodes.push(code);
-      } else {
+      } else if (!conn.exhausted) {
         pending.push(code);
       }
     });
@@ -310,82 +265,136 @@ export function usePeer() {
     const code = extractCode(conn.peer);
     if (connectionsRef.current.get(code) !== conn) return;
     connectionsRef.current.delete(code);
-    clearTimeout(connectionTimers.current.get(conn));
-    connectionTimers.current.delete(conn);
+    for (const links of pendingDeliveryAcksRef.current.values()) links.get(code)?.wake();
+    conn.watch?.stop();
+    publish(code);
     conn.close();
     for (const [id, record] of receivingBuffersRef.current) {
-      if (record.connection === conn) {
+      if (record.meta.senderCode === code) {
         receivingBuffersRef.current.delete(id);
         updateTransfer(id, { status: 'failed', speed: 0, error: 'Sender disconnected' });
       }
     }
-    for (const [id, entry] of pendingDeliveryAcksRef.current) {
-      if (entry.expectedPeers.has(code) && !entry.confirmedPeers.has(code)) {
-        pendingDeliveryAcksRef.current.delete(id);
-        updateTransfer(id, {
-          status: 'failed',
-          speed: 0,
-          error: `${code} disconnected before confirming delivery`,
-        });
-      }
-    }
     syncConnectedPeers();
     if (message) setError(message);
-  }, [extractCode, syncConnectedPeers, updateTransfer]);
+  }, [extractCode, publish, syncConnectedPeers, updateTransfer]);
 
   const setupConnection = useCallback(
-    (conn) => {
+    function attach(conn, outbound = false, attempt = 0) {
       const remoteCode = extractCode(conn.peer);
       const existing = connectionsRef.current.get(remoteCode);
       if (existing === conn) return;
-      // Both ends see the same IDs, so crossed offers keep the same channel.
-      if (!remoteCode || remoteCode === myCodeRef.current ||
-          (existing && (existing.open || existing.connectionId < conn.connectionId))) {
+      if (!isShareCode(remoteCode) || remoteCode === myCodeRef.current ||
+          (!existing && conn.metadata?.resume) ||
+          (existing && !existing.replacing && (existing.open || existing.connectionId < conn.connectionId))) {
         conn.close();
         return;
       }
-      if (existing) removeConnection(existing);
+      conn.attempt = attempt || (existing?.remoteSession ? Math.min(5, existing.attempt + 1) : 0);
+      conn.localSession = session;
+      conn.remoteSession = existing?.remoteSession;
+      conn.paused = true;
       connectionsRef.current.set(remoteCode, conn);
+      existing?.watch?.stop();
+      existing?.close();
       syncConnectedPeers();
-
-      const timedOut = () => removeConnection(conn,
-        `Connection to ${remoteCode} timed out. Keep both tabs open and retry. This network may require a working TURN relay.`);
-      connectionTimers.current.set(conn, setTimeout(timedOut, PAIR_TIMEOUT_MS));
-
-      const clearTimer = () => {
-        clearTimeout(connectionTimers.current.get(conn));
-        connectionTimers.current.delete(conn);
+      const active = () => connectionsRef.current.get(remoteCode) === conn;
+      const replace = () => {
+        if (!active()) return;
+        refreshRelay.current?.();
+        const peer = peerRef.current;
+        conn.attempt++;
+        try {
+          if (peer?.open) {
+            const options = peer.options.config;
+            const relay = options?.iceServers?.some(server => /turns?:/.test(String(server.urls)));
+            // PeerJS constructs the RTCPeerConnection synchronously.
+            if (relay && conn.attempt === 2) peer.options.config = { ...options, iceTransportPolicy: 'relay' };
+            let next;
+            try {
+              next = peer.connect(conn.peer, { reliable: true, metadata: { resume: !!conn.remoteSession } });
+            } finally { peer.options.config = options; }
+            if (next) return attach(next, true, conn.attempt);
+          }
+        } catch { diagnose('offer'); }
+        conn.watch.fail('signaling');
       };
-      const handleOpen = () => {
-        if (connectionsRef.current.get(remoteCode) !== conn) return;
-        clearTimer();
-        syncConnectedPeers();
+      conn.retry = () => {
+        conn.attempt = 0;
+        conn.exhausted = false;
+        publish(remoteCode, 'Reconnecting');
+        replace();
       };
-      if (conn.open) handleOpen();
-      else conn.on('open', handleOpen);
-
-      conn.on('iceStateChanged', (state) => {
-        if (!conn.open || connectionsRef.current.get(remoteCode) !== conn) return;
-        if (state === 'disconnected' && !connectionTimers.current.has(conn)) {
-          connectionTimers.current.set(conn, setTimeout(() =>
-            removeConnection(conn, `Lost the network connection to ${remoteCode}. Reconnect to retry.`), PAIR_TIMEOUT_MS));
-        } else if (state === 'completed' || state === 'connected') {
-          clearTimer();
-        }
+      conn.watch = monitor(conn, {
+        initiator: outbound, replace, send: sendPacket,
+        refresh: refreshRelay.current,
+        config: () => peerRef.current?.options.config,
+        change(state, reason) {
+          if (!active()) return;
+          if (state !== 'Connected' || !conn.announced) {
+            for (const links of pendingDeliveryAcksRef.current.values()) links.get(remoteCode)?.wake();
+          }
+          conn.announced = true;
+          conn.replacing = state === 'Reconnecting' || state === 'Disconnected';
+          conn.exhausted = state === 'Disconnected';
+          if (conn.exhausted) conn.close();
+          publish(remoteCode, state, reason);
+          syncConnectedPeers();
+        },
       });
-      conn.on('data', (data) => {
-        if (connectionsRef.current.get(remoteCode) !== conn || !data || typeof data !== 'object') return;
-
+      let chain = Promise.resolve();
+      conn.on('data', data => {
+        if (!active() || !data || typeof data !== 'object') return;
+        if (data.type === 'hello') {
+          if (conn.verified) return;
+          if (typeof data.session !== 'string' || (conn.remoteSession && conn.remoteSession !== data.session)) {
+            removeConnection(conn, 'Device session changed. Pair again.');
+            return;
+          }
+          conn.remoteSession = data.session;
+          conn.watch.verified();
+          return;
+        }
+        if (data.type === 'leave') return removeConnection(conn);
+        if (conn.watch.receive(data) || !conn.verified) return;
+        if (['checkpoint', 'file-received-ack', 'file-receive-failed'].includes(data.type)) {
+          pendingDeliveryAcksRef.current.get(data.fileId)?.get(remoteCode)?.wake(data);
+          return;
+        }
+        chain = chain.then(() => handle(data)).catch(() => {
+          diagnose('receive');
+          sendPacket(conn, { type: 'file-receive-failed', fileId: data.fileId });
+        });
+      });
+      async function handle(data) {
+        if (!active()) return;
+        const checkpoint = offset => sendPacket(conn, { type: 'checkpoint', fileId: data.fileId, offset });
         switch (data.type) {
           case 'file-meta': {
-            const { fileId, name, size, mimeType, totalChunks, senderCode } = data;
-            const originCode = senderCode || remoteCode;
-
+            const { fileId, name, size, mimeType } = data;
+            const originCode = remoteCode;
+            if (data.version !== 2 || !Number.isSafeInteger(size) || size < 0 || typeof fileId !== 'string') return;
+            if (completed.current.get(fileId) === conn.remoteSession) {
+              sendPacket(conn, { type: 'file-received-ack', fileId });
+              return;
+            }
+            if (cancelledTransfersRef.current.has(fileId)) {
+              sendPacket(conn, { type: 'file-cancel', fileId });
+              return;
+            }
+            const old = receivingBuffersRef.current.get(fileId);
+            if (old) {
+              if (old.meta.senderCode !== remoteCode || old.meta.size !== size || old.meta.name !== name) return;
+              old.connection = conn;
+              old.parts = [];
+              old.pending = 0;
+              checkpoint(old.bytesReceived);
+              return;
+            }
+            checkpoint(0);
             receivingBuffersRef.current.set(fileId, {
-              meta: { fileId, name, size, mimeType, totalChunks, senderCode: originCode },
-              connection: conn,
-              chunks: new Array(totalChunks),
-              receivedCount: 0,
+              meta: { fileId, name, size, mimeType, senderCode: originCode },
+              connection: conn, chunks: [], parts: [], pending: 0,
               bytesReceived: 0,
               lastTime: performance.now(),
               lastBytes: 0,
@@ -417,17 +426,33 @@ export function usePeer() {
           }
 
           case 'file-chunk': {
-            const { fileId, chunkIndex, data: chunkBuffer } = data;
+            const record = receivingBuffersRef.current.get(data.fileId);
+            if (record?.connection !== conn || data.offset !== record.bytesReceived + record.pending ||
+                !(data.data instanceof ArrayBuffer) || !data.data.byteLength ||
+                record.pending + data.data.byteLength > 524288) return;
+            record.parts.push(data.data);
+            record.pending += data.data.byteLength;
+            break;
+          }
+          case 'verify': {
+            const { fileId } = data;
             const record = receivingBuffersRef.current.get(fileId);
-            if (!record) return;
-
-            if (cancelledTransfersRef.current.has(fileId)) {
+            if (record?.connection !== conn || record.bytesReceived !== data.offset) return;
+            const block = new Blob(record.parts);
+            const digest = await checksum(await block.arrayBuffer());
+            if (!active() || receivingBuffersRef.current.get(fileId) !== record) return;
+            if (!block.size || record.bytesReceived + block.size > record.meta.size || digest !== data.digest) {
+              receivingBuffersRef.current.delete(fileId);
+              cancelledTransfersRef.current.add(fileId);
+              updateTransfer(fileId, { status: 'failed', speed: 0, error: 'File verification failed' });
+              sendPacket(conn, { type: 'file-receive-failed', fileId });
               return;
             }
-
-            record.chunks[chunkIndex] = chunkBuffer;
-            record.receivedCount += 1;
-            record.bytesReceived += chunkBuffer.byteLength || chunkBuffer.size || 0;
+            record.chunks.push(block);
+            record.parts = [];
+            record.pending = 0;
+            record.bytesReceived += block.size;
+            checkpoint(record.bytesReceived);
 
             // Compute receiving speed with exponential smoothing
             const now = performance.now();
@@ -455,11 +480,9 @@ export function usePeer() {
           case 'file-complete': {
             const { fileId } = data;
             const record = receivingBuffersRef.current.get(fileId);
-            if (!record) return;
-
+            if (record?.connection !== conn) return;
             try {
-              if (record.bytesReceived !== record.meta.size ||
-                  (record.meta.size > 0 && record.receivedCount !== record.meta.totalChunks)) {
+              if (record.bytesReceived !== record.meta.size || record.pending) {
                 throw new Error('Incomplete file');
               }
               // Reconstruct blob from ordered chunks
@@ -477,10 +500,12 @@ export function usePeer() {
                 blob,
                 completedAt: Date.now(),
               });
+              completed.current.set(fileId, conn.remoteSession);
+              if (completed.current.size > 4096) completed.current.delete(completed.current.keys().next().value);
               // Confirm receipt back to sender so sender only marks delivered after confirmation
               sendPacket(conn, { type: 'file-received-ack', fileId });
-            } catch (assembleErr) {
-              console.error('Failed to reconstruct blob:', assembleErr);
+            } catch {
+              diagnose('assembly');
               updateTransfer(fileId, {
                 status: 'failed',
                 error: 'Failed to reconstruct received file',
@@ -497,42 +522,11 @@ export function usePeer() {
             break;
           }
 
-          case 'file-received-ack': {
-            const { fileId } = data;
-            const entry = pendingDeliveryAcksRef.current.get(fileId);
-            if (!entry) break;
-            entry.confirmedPeers.add(remoteCode);
-            const allConfirmed = Array.from(entry.expectedPeers).every((code) =>
-              entry.confirmedPeers.has(code)
-            );
-            if (allConfirmed) {
-              pendingDeliveryAcksRef.current.delete(fileId);
-              updateTransfer(fileId, {
-                status: 'completed',
-                progress: 100,
-                bytesTransferred: entry.size,
-                speed: 0,
-                completedAt: Date.now(),
-              });
-            }
-            break;
-          }
-
-          case 'file-receive-failed': {
-            const { fileId, error: remoteError } = data;
-            const entry = pendingDeliveryAcksRef.current.get(fileId);
-            if (!entry) break;
-            pendingDeliveryAcksRef.current.delete(fileId);
-            updateTransfer(fileId, {
-              status: 'failed',
-              speed: 0,
-              error: remoteError || `Delivery failed on ${remoteCode}`,
-            });
-            break;
-          }
-
           case 'file-cancel': {
             const { fileId } = data;
+            const links = pendingDeliveryAcksRef.current.get(fileId);
+            if (!links?.has(remoteCode) && receivingBuffersRef.current.get(fileId)?.connection !== conn) return;
+            links?.forEach(link => link.cancel());
             receivingBuffersRef.current.delete(fileId);
             cancelledTransfersRef.current.add(fileId);
             updateTransfer(fileId, {
@@ -565,7 +559,7 @@ export function usePeer() {
 
             // Relay message to other connected peers (excluding origin) for group room mesh
             connectionsRef.current.forEach((otherConn, otherCode) => {
-              if (otherCode !== remoteCode && otherCode !== originCode && otherConn && otherConn.open) {
+              if (otherCode !== remoteCode && otherCode !== originCode && otherConn?.open && !otherConn.paused) {
                 try {
                   otherConn.send({
                     type: 'text-message',
@@ -585,13 +579,9 @@ export function usePeer() {
           default:
             break;
         }
-      });
-
-      conn.on('close', () => removeConnection(conn, `Device ${remoteCode} disconnected.`));
-      conn.on('error', (err) => removeConnection(conn,
-        `Connection to ${remoteCode} failed: ${err.message || err.type}. Check the network and retry.`));
+      }
     },
-    [extractCode, rememberText, removeConnection, scheduleProgressUpdate, syncConnectedPeers, updateTransfer]
+    [extractCode, rememberText, removeConnection, scheduleProgressUpdate, syncConnectedPeers, updateTransfer, publish, session]
   );
 
   const connectToPeer = useCallback((code) => {
@@ -606,7 +596,8 @@ export function usePeer() {
     }
     const existing = connectionsRef.current.get(target);
     if (existing) {
-      if (existing.open) setError(`Already connected to ${target}.`);
+      if (existing.exhausted) existing.retry();
+      else if (existing.open) setError(`Already connected to ${target}.`);
       return;
     }
     const peer = peerRef.current;
@@ -618,7 +609,7 @@ export function usePeer() {
     try {
       const conn = peer.connect(PEER_PREFIX + target, { reliable: true });
       if (!conn) throw new Error('Signaling is unavailable.');
-      setupConnection(conn);
+      setupConnection(conn, true);
     } catch (err) {
       setError(`Could not connect to ${target}: ${err.message}`);
       syncConnectedPeers();
@@ -627,16 +618,19 @@ export function usePeer() {
 
   const disconnectPeer = useCallback((code) => {
     const conn = connectionsRef.current.get(code);
-    if (conn) removeConnection(conn);
+    if (conn) {
+      sendPacket(conn, { type: 'leave' });
+      removeConnection(conn);
+    }
   }, [removeConnection]);
 
   const disconnect = useCallback(() => {
-    connectionsRef.current.forEach((conn) => removeConnection(conn));
+    connectionsRef.current.forEach((_, code) => disconnectPeer(code));
     for (const { id } of sendQueueRef.current.splice(0)) {
       updateTransfer(id, { status: 'cancelled', speed: 0, error: 'Disconnected before sending' });
     }
     setConnectionStatus('disconnected');
-  }, [removeConnection, updateTransfer]);
+  }, [disconnectPeer, updateTransfer]);
 
   // Cancel a transfer
   const cancelTransfer = useCallback((transferId) => {
@@ -647,7 +641,7 @@ export function usePeer() {
 
     // Broadcast cancel to all active connections
     connectionsRef.current.forEach((conn) => {
-      if (conn && conn.open) {
+      if (conn && conn.open && !conn.paused) {
         try {
           conn.send({
             type: 'file-cancel',
@@ -660,7 +654,7 @@ export function usePeer() {
     });
 
     receivingBuffersRef.current.delete(transferId);
-    pendingDeliveryAcksRef.current.delete(transferId);
+    pendingDeliveryAcksRef.current.get(transferId)?.forEach(link => link.cancel());
 
     updateTransfer(transferId, {
       status: 'cancelled',
@@ -678,199 +672,57 @@ export function usePeer() {
       const item = sendQueueRef.current.shift();
       if (!item) continue;
 
-      const { id: fileId, name, size, mimeType, _file: file } = item;
+      const { id: fileId, size } = item;
 
       // Skip if cancelled while waiting in queue
       if (cancelledTransfersRef.current.has(fileId)) {
         continue;
       }
 
-      let activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open);
-      if (activeConns.length === 0) {
-        updateTransfer(fileId, {
-          status: 'failed',
-          speed: 0,
-          error: 'No connected peers available to send',
-        });
-        continue;
-      }
-
-      const recipientCount = activeConns.length;
-      const totalChunks = Math.ceil(size / CHUNK_SIZE);
-      activeConns = activeConns.filter((conn) => sendPacket(conn, {
-        type: 'file-meta', fileId, name, size, mimeType, totalChunks,
-        chunkSize: CHUNK_SIZE, senderCode: myCodeRef.current,
-      }));
-
-      updateTransfer(fileId, { status: 'sending', progress: 0 });
-
-      let bytesSent = 0;
-      let lastTime = performance.now();
-      let lastBytes = 0;
-      let currentSpeed = 0;
-      let isCancelled = false;
-      let frameStart = performance.now();
-
-      // 2. Read file in 512 KB batches (off main thread when Worker is supported) and stream 16 KB chunks
-      const chunksPerBatch = Math.max(1, Math.floor(READ_BATCH_SIZE / CHUNK_SIZE));
-      for (let batchStartChunk = 0; batchStartChunk < totalChunks; batchStartChunk += chunksPerBatch) {
-        if (cancelledTransfersRef.current.has(fileId)) {
-          isCancelled = true;
-          break;
-        }
-
-        const batchStart = batchStartChunk * CHUNK_SIZE;
-        const batchEndChunk = Math.min(totalChunks, batchStartChunk + chunksPerBatch);
-        const batchEnd = Math.min(batchEndChunk * CHUNK_SIZE, size);
-
-        let batchBuffer;
-        try {
-          batchBuffer = await readFileBatch(file.slice(batchStart, batchEnd));
-        } catch {
-          for (const conn of activeConns) sendPacket(conn, { type: 'file-cancel', fileId });
-          updateTransfer(fileId, { status: 'failed', speed: 0, error: 'Could not read the selected file' });
-          isCancelled = true;
-          break;
-        }
-
-        frameStart = performance.now();
-
-        for (let chunkIndex = batchStartChunk; chunkIndex < batchEndChunk; chunkIndex++) {
-          if (cancelledTransfersRef.current.has(fileId)) {
-            isCancelled = true;
-            break;
-          }
-
-          // Refresh active connections
-          activeConns = activeConns.filter((c) => c && c.open);
-          if (activeConns.length === 0) {
-            updateTransfer(fileId, {
-              status: 'failed',
-              speed: 0,
-              error: 'All connected peers disconnected during transfer',
-            });
-            isCancelled = true;
-            break;
-          }
-
-          const localStart = (chunkIndex - batchStartChunk) * CHUNK_SIZE;
-          const localEnd = Math.min(localStart + CHUNK_SIZE, batchBuffer.byteLength);
-          const buffer = batchBuffer.slice(localStart, localEnd);
-
-          // Broadcast chunk to every connected peer
-          for (const conn of activeConns) {
-            const dc = conn.dataChannel || conn._dc;
-            if (dc && dc.bufferedAmount > MAX_BUFFERED_AMOUNT) {
-              await waitForBuffer(dc, MAX_BUFFERED_AMOUNT, () => cancelledTransfersRef.current.has(fileId));
-              frameStart = performance.now();
-            }
-
-            if (cancelledTransfersRef.current.has(fileId)) {
-              isCancelled = true;
-              break;
-            }
-
-            if (!sendPacket(conn, { type: 'file-chunk', fileId, chunkIndex, data: buffer })) {
-              removeConnection(conn, `Lost connection to ${extractCode(conn.peer)} during transfer.`);
-            }
-          }
-
-          if (isCancelled) {
-            break;
-          }
-
-          bytesSent += buffer.byteLength;
-
-          // Smooth speed calculations (batched via rAF)
-          const now = performance.now();
-          const elapsed = (now - lastTime) / 1000;
-          if (elapsed >= 0.18 || chunkIndex === totalChunks - 1) {
-            const bytesDelta = bytesSent - lastBytes;
-            const instantaneousSpeed = elapsed > 0 ? bytesDelta / elapsed : 0;
-            currentSpeed = currentSpeed === 0 ? instantaneousSpeed : currentSpeed * 0.7 + instantaneousSpeed * 0.3;
-            lastTime = now;
-            lastBytes = bytesSent;
-
-            const progress = size > 0 ? Math.min(100, Math.round((bytesSent / size) * 100)) : 100;
+      const links = new Map(item.recipientCodes.map(code =>
+        [code, recipient(() => {
+          const current = connectionsRef.current.get(code);
+          return current?.remoteSession === item.sessions.get(code) ? current : null;
+        })]));
+      pendingDeliveryAcksRef.current.set(fileId, links);
+      updateTransfer(fileId, { status: 'sending' });
+      const offsets = new Map(item.recipientCodes.map(code => [code, 0]));
+      let last = performance.now(), bytes = 0;
+      try {
+        await Promise.all(Array.from(links, ([code, link]) =>
+          streamFile(item, link, readFileBatch, sendPacket, offset => {
+            offsets.set(code, offset);
+            const now = performance.now();
+            if (now - last < 150) return;
+            const sent = Math.min(...offsets.values());
             scheduleProgressUpdate(fileId, {
-              bytesTransferred: bytesSent,
-              progress,
-              speed: Math.round(currentSpeed),
+              bytesTransferred: sent, progress: Math.floor(100 * sent / size),
+              speed: Math.round(1000 * (sent - bytes) / (now - last)),
             });
-          }
-
-          // Keep main thread responsive for 60fps mobile animations and touch gestures
-          if (performance.now() - frameStart >= FRAME_BUDGET_MS) {
-            await yieldToUi();
-            frameStart = performance.now();
-          }
-        }
-
-        if (isCancelled) {
-          break;
-        }
-      }
-
-      if (isCancelled) {
-        continue;
-      }
-
-      const expectedPeers = new Set(
-        activeConns.map((c) => extractCode(c.peer)).filter(Boolean)
-      );
-      const ackEntry = {
-        expectedPeers,
-        confirmedPeers: new Set(),
-        size,
-      };
-      pendingDeliveryAcksRef.current.set(fileId, ackEntry);
-
-      let finished = 0;
-      for (const conn of activeConns) {
-        if (conn.dataChannel?.bufferedAmount > 0) {
-          await waitForBuffer(conn.dataChannel, 0, () => cancelledTransfersRef.current.has(fileId));
-        }
-        if (!cancelledTransfersRef.current.has(fileId) && sendPacket(conn, { type: 'file-complete', fileId })) finished++;
-      }
-      if (cancelledTransfersRef.current.has(fileId)) {
-        pendingDeliveryAcksRef.current.delete(fileId);
-        continue;
-      }
-      if (finished < recipientCount || expectedPeers.size === 0) {
-        pendingDeliveryAcksRef.current.delete(fileId);
-        updateTransfer(fileId, { status: 'failed', speed: 0, error: `Finished sending to ${finished} of ${recipientCount} devices.` });
-        continue;
-      }
-
-      const alreadyConfirmed = Array.from(expectedPeers).every((code) =>
-        ackEntry.confirmedPeers.has(code)
-      );
-      if (alreadyConfirmed) {
-        pendingDeliveryAcksRef.current.delete(fileId);
-        updateTransfer(fileId, {
-          status: 'completed',
-          progress: 100,
-          bytesTransferred: size,
-          speed: 0,
-          completedAt: Date.now(),
+            last = now;
+            bytes = sent;
+          })));
+        if (!cancelledTransfersRef.current.has(fileId)) updateTransfer(fileId, {
+          status: 'completed', speed: 0, progress: 100, bytesTransferred: size, completedAt: Date.now(),
         });
-      } else {
-        updateTransfer(fileId, {
-          status: 'confirming',
-          progress: 100,
-          bytesTransferred: size,
-          speed: 0,
+      } catch {
+        links.forEach(link => {
+          link.cancel();
+          const conn = link.current();
+          if (conn?.open) sendPacket(conn, { type: 'file-cancel', fileId });
         });
+        updateTransfer(fileId, { status: 'failed', speed: 0, error: 'Delivery could not be verified' });
+      } finally {
+        pendingDeliveryAcksRef.current.delete(fileId);
       }
     }
-
     isProcessingQueueRef.current = false;
-  }, [extractCode, readFileBatch, removeConnection, scheduleProgressUpdate, updateTransfer]);
+  }, [readFileBatch, scheduleProgressUpdate, updateTransfer]);
 
   // Send multiple files to ALL currently connected peers
   const sendFiles = useCallback(
     (files) => {
-      const activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open);
+      const activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open && !c.paused);
       if (activeConns.length === 0) {
         setError('Connect to a device first.');
         return;
@@ -911,7 +763,8 @@ export function usePeer() {
       });
 
       setTransfers((prev) => [...newTransfers, ...prev]);
-      sendQueueRef.current.push(...newTransfers);
+      const sessions = new Map(activeConns.map(c => [extractCode(c.peer), c.remoteSession]));
+      sendQueueRef.current.push(...newTransfers.map(item => ({ ...item, sessions })));
       processSendQueue();
     },
     [extractCode, processSendQueue]
@@ -922,9 +775,8 @@ export function usePeer() {
     let peer;
     let reconnectTimer;
     let signalingTimer;
-    let retryDelay = 1000;
+    let attempts = 0;
     let relayConfig;
-    let signalingError;
     let fatal = false;
     const connections = connectionsRef.current;
     const ready = (value) => {
@@ -935,23 +787,24 @@ export function usePeer() {
 
     function scheduleRetry() {
       if (fatal || lifetime.signal.aborted || reconnectTimer || !navigator.onLine) return;
+      if (attempts >= 5) return setSignalState('Disconnected');
+      setSignalState('Reconnecting');
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
+        if (!navigator.onLine) return;
         if (peer?.destroyed || !peer) startPeer();
         else if (peer.disconnected) {
           watchSignaling();
-          peer.reconnect();
+          try { peer.reconnect(); } catch { scheduleRetry(); }
         }
-      }, retryDelay);
-      retryDelay = Math.min(retryDelay * 2, 15000);
+      }, backoff(attempts++));
     }
 
     function watchSignaling() {
       clearTimeout(signalingTimer);
       signalingTimer = setTimeout(() => {
         if (peer.open) return;
-        signalingError = 'Signaling timed out. Check your network. Retrying...';
-        setError(signalingError);
+        diagnose('signaling');
         peer.disconnect();
         scheduleRetry();
       }, PAIR_TIMEOUT_MS);
@@ -962,7 +815,7 @@ export function usePeer() {
       try {
         peer = new Peer(PEER_PREFIX + myCode, {
           secure: true,
-          debug: 1,
+          debug: 0,
           ...(relayConfig && { config: relayConfig }),
         });
       } catch (err) {
@@ -975,11 +828,9 @@ export function usePeer() {
         clearTimeout(signalingTimer);
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
-        retryDelay = 1000;
+        attempts = 0;
+        setSignalState('');
         ready(true);
-        const recovered = signalingError;
-        signalingError = null;
-        setError((current) => current === recovered ? null : current);
 
         const url = new URL(window.location.href);
         if (!autoConnectAttemptedRef.current && url.searchParams.has('code')) {
@@ -1001,40 +852,56 @@ export function usePeer() {
           // PeerJS reports an expired offer on Peer, with the target ID in the message.
           const code = err.message.match(/p2p-drop-(\d{6})$/)?.[1];
           const conn = connectionsRef.current.get(code);
-          if (conn && !conn.open) removeConnection(conn, `Device ${code} was not found. Check its code and retry.`);
+          if (conn && !conn.open) conn.watch.fail('peer');
           else if (!code) setError(err.message);
         } else {
-          signalingError = err.message || 'Signaling failed.';
-          setError(signalingError);
+          diagnose('signaling');
         }
       });
       peer.on('disconnected', () => {
         clearTimeout(signalingTimer);
         ready(false);
         if (fatal) return;
-        signalingError ||= 'Signaling disconnected. Reconnecting...';
-        setError(signalingError);
+        diagnose('signaling');
         scheduleRetry();
       });
     }
 
-    // Refresh temporary credentials for future inbound and outbound channels.
-    // Established channels and the registered signaling ID stay intact.
+    // Rotate credentials without changing the signaling ID or forcing new offers.
     const relay = configureRelay(lifetime.signal, (config) => {
       relayConfig = config;
       if (peer) peer.options.config = config;
-    }, setError);
-    relay.then(startPeer);
+      for (const conn of connections.values()) {
+        const pc = conn.peerConnection;
+        if (!pc || pc.signalingState === 'closed') continue;
+        try { pc.setConfiguration({ ...pc.getConfiguration(), ...config }); }
+        catch { diagnose('relay-config'); }
+      }
+    }, diagnose);
+    relay.then(refresh => {
+      if (lifetime.signal.aborted) return;
+      refreshRelay.current = refresh;
+      startPeer();
+    });
     const resume = () => {
       if (peer?.disconnected || peer?.destroyed) scheduleRetry();
     };
-    window.addEventListener('online', resume);
+    retrySignal.current = () => { attempts = 0; scheduleRetry(); };
+    const network = () => {
+      if (!navigator.onLine) setSignalState('Offline');
+      else if (peer?.open) setSignalState('');
+      else resume();
+    };
+    if (!navigator.onLine) network();
+    window.addEventListener('offline', network, { signal: lifetime.signal });
+    window.addEventListener('online', network, { signal: lifetime.signal });
     document.addEventListener('visibilitychange', resume);
     return () => {
       lifetime.abort();
       clearTimeout(reconnectTimer);
       clearTimeout(signalingTimer);
-      window.removeEventListener('online', resume);
+      retrySignal.current = null;
+      refreshRelay.current = null;
       document.removeEventListener('visibilitychange', resume);
       isReadyRef.current = false;
       peerRef.current = null;
@@ -1051,6 +918,7 @@ export function usePeer() {
     const pendingProgress = pendingProgressRef.current;
     return () => {
       transfersRef.current.forEach(revokeTransferUrls);
+      pendingAcks.forEach(links => links.forEach(link => link.cancel()));
       pendingAcks.clear();
       pendingProgress.clear();
       if (progressFlushHandleRef.current !== null) {
@@ -1105,7 +973,7 @@ export function usePeer() {
 
   const removeTransfer = useCallback((transferId) => {
     markTransferRead(transferId);
-    pendingDeliveryAcksRef.current.delete(transferId);
+    pendingDeliveryAcksRef.current.get(transferId)?.forEach(link => link.cancel());
     setTransfers((prev) => {
       const target = prev.find((t) => t.id === transferId);
       revokeTransferUrls(target);
@@ -1117,7 +985,7 @@ export function usePeer() {
   const sendText = useCallback(
     (text) => {
       if (!text || !text.trim()) return false;
-      const activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open);
+      const activeConns = Array.from(connectionsRef.current.values()).filter((c) => c && c.open && !c.paused);
       if (activeConns.length === 0) {
         setError('Connect to a device first.');
         return false;
@@ -1170,7 +1038,24 @@ export function usePeer() {
     setMyCode(freshCode);
   }, [clearError, disconnect]);
 
+  const states = Object.values(health).filter(Boolean);
+  const issue = ['Disconnected', 'Reconnecting', 'Unstable', 'Recovered']
+    .map(state => states.find(item => item.state === state)).find(Boolean);
+  const failed = signalState === 'Disconnected' || issue?.state === 'Disconnected';
+  const busy = transfers.some(t => ['sending', 'receiving'].includes(t.status));
+  const notice = signalState === 'Offline' ? 'Your internet connection is unavailable.'
+    : failed ? 'Unable to connect. Try reconnecting.' + (busy ? ' Refreshing could interrupt your transfer.' : '')
+    : issue?.state === 'Unstable' ? 'Connection unstable. Optimizing...'
+    : issue?.state === 'Reconnecting' && busy ? 'Transfer paused. Reconnecting...'
+    : issue?.reason === 'peer' ? 'Waiting for the other device...'
+    : signalState || issue?.state === 'Reconnecting' ? 'Reconnecting automatically...'
+    : issue?.state === 'Recovered' ? 'Connection restored.' : '';
   return {
+    notice,
+    reconnect: failed && signalState !== 'Offline' ? () => {
+      if (signalState === 'Disconnected') retrySignal.current?.();
+      connectionsRef.current.forEach(conn => { if (conn.exhausted) conn.retry(); });
+    } : null,
     myCode,
     isReady,
     connectionStatus,

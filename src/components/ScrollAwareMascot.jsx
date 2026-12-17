@@ -77,7 +77,7 @@ function readSafeAreaInsets() {
 }
 
 /**
- * Intelligent, single-instance scroll-aware robot mascot for Sixdrop.
+ * Intelligent, single-instance scroll-aware robot mascot for SixDrop.
  * Read-only integration with connection & transfer state; includes thinking-dot
  * speech bubbles, spring detachment from navbar, and interactive Help Panel.
  */
@@ -850,8 +850,8 @@ export const ScrollAwareMascot = React.memo(function ScrollAwareMascot({
             onClick={handleMascotClick}
             disabled={!isVisible}
             aria-expanded={isHelpOpen}
-            aria-label="Open Sixdrop guide, FAQ, and privacy info"
-            title="Sixdrop Guide"
+            aria-label="Open SixDrop guide, FAQ, and privacy info"
+            title="SixDrop Guide"
             className={`mascot-trigger w-full h-full flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5295FF] touch-manipulation ${
               isVisible ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
             }`}
@@ -864,7 +864,7 @@ export const ScrollAwareMascot = React.memo(function ScrollAwareMascot({
                 <div className={`w-full h-full mascot-interactive ${stateAnimClass}`}>
                   <img
                     src="/mascot.png"
-                    alt="Sixdrop Robot Mascot"
+                    alt="SixDrop Robot Mascot"
                     draggable={false}
                     className="w-full h-full object-contain select-none pointer-events-none"
                   />

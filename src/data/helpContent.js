@@ -72,7 +72,7 @@ export const FAQ_ITEMS = [
   },
   {
     question: 'Which devices are supported?',
-    answer: 'Sixdrop works on modern browsers across desktop and mobile devices.',
+    answer: 'SixDrop works on modern browsers across desktop and mobile devices.',
   },
 ];
 

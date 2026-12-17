@@ -26,7 +26,7 @@ export default function App() {
   const {
     myCode,
     isReady,
-    connectionStatus,
+    connectionStatus, notice, reconnect,
     connectedPeers = [],
     pendingCodes,
     error,
@@ -249,6 +249,13 @@ export default function App() {
 
       {/* Main Workspace (Centered) */}
       <main id="sharing-workspace" className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex-1 flex flex-col gap-3.5 sm:gap-4">
+        {notice && (
+          <div role="status" className="mx-auto flex items-center gap-2 rounded-full px-3 py-1 text-xs bg-black/5 dark:bg-white/5 motion-safe:animate-in fade-in">
+            <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />
+            {notice}
+            {reconnect && <button type="button" className="underline" onClick={reconnect}>Reconnect</button>}
+          </div>
+        )}
         {/* Compact Error Pill */}
         {error && (
           <div

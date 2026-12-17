@@ -868,13 +868,6 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
   .transfer-toast .min-w-0 > div { flex-wrap: wrap; gap: 4px; }
   .transfer-toast [download] { padding-inline: 8px; }
   .transfer-toast [download] svg { display: none; }
-  #text-pane textarea { display: block; padding: 10px; font-size: 16px; line-height: 1.45; }
-  #text-pane form > div:first-child { margin-bottom: 8px; }
-  .compose-actions { gap: 8px; flex-wrap: wrap; }
-  .compose-actions button { font-size: 14px; padding-inline: 8px; }
-  .compose-actions > button { padding-left: 0; }
-  .compose-actions [type="submit"] { padding-inline: 14px; }
-  .text-stats, .text-history:has(.empty-text) { display: none; }
   .message-meta { flex-wrap: wrap; padding: 0; margin-bottom: 8px; }
   .message-meta > div:last-child { margin-left: auto; gap: 4px; }
   .text-history p { font-size: 14px; overflow-wrap: anywhere; }
@@ -882,7 +875,7 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
   [aria-labelledby="mobile-file-sheet-title"] .truncate { white-space: normal; }
 
   /* Help and footer */
-  section[aria-label="About Sixdrop"] { max-width: 672px; padding: 24px var(--gutter); gap: 24px; }
+  section[aria-label="About SixDrop"] { max-width: 672px; padding: 24px var(--gutter); gap: 24px; }
   #how-it-works { gap: 12px; }
   #how-it-works > div:first-child { margin: 0; text-align: left; }
   #how-it-works h2, #faq h2 { font-size: 16px; line-height: 1.35; font-weight: 600; }
@@ -957,4 +950,21 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
 
 @media (width < 48rem) and (prefers-reduced-motion: reduce) {
   .transfer-toast, .transfer-toast *, #top *, #top *::before, #top *::after { animation: none !important; transition: none !important; }
+}
+
+#text-pane .note-paper {
+  --rule: rgb(100 135 190 / 20%);
+  min-height: 96px;
+  padding: 0 6px;
+  line-height: 32px;
+  background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+  background-attachment: local;
+  caret-color: #509aff;
+}
+#text-pane .note-paper:focus {
+  outline: none;
+  --rule: rgb(65 140 255 / 52%);
+}
+@media (max-width: 640px) {
+  #text-pane .note-paper { font-size: 16px; }
 }

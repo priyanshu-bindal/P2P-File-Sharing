@@ -87,7 +87,7 @@ export const Navbar = React.memo(function Navbar({
             <span className="text-[17px] sm:text-[18px] font-bold tracking-[-0.03em] leading-none text-[#111827] dark:text-[#F5F6FA]">
               Six
               <span className="text-[#2563EB] dark:text-[#5295FF] transition-colors duration-200">
-                drop
+                Drop
               </span>
             </span>
           </a>

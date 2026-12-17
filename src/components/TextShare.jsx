@@ -7,7 +7,7 @@ import {
   Trash2, 
   ExternalLink, 
   X, 
-  MessageSquare
+  MailOpen, PenLine
 } from 'lucide-react';
 import { useCardSpotlight } from '../hooks/useCardSpotlight';
 
@@ -95,50 +95,44 @@ export const TextShare = React.memo(function TextShare({
         {...spotlight}
         className="aesthetic-card w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:via-[#0b0d13] dark:to-[#08090e] border border-[#DCE3ED] dark:border-white/[0.11] rounded-3xl p-3.5 sm:px-5 sm:py-4 shadow-[0_10px_30px_rgba(17,24,39,0.05),0_1px_3px_rgba(17,24,39,0.04)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300"
       >
-        {!compact && <div className="flex items-center justify-between gap-2.5 pb-2.5 mb-3 border-b border-[#DCE3ED] dark:border-white/[0.07]">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-[#EAF1FF] dark:bg-blue-500/15 border border-[#C7DAFF] dark:border-blue-400/20 text-[#2563EB] dark:text-blue-400 flex items-center justify-center flex-shrink-0">
-              <Clipboard className="w-3.5 h-3.5" />
+        <form onSubmit={handleSend}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <PenLine size={20} />
+              </span>
+              <div>
+                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">Quick note</h2>
+                <p className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                  <span className={`size-1.5 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-slate-400'}`} />
+                  {isConnected ? connectedPeersCount > 1 ? `To ${connectedPeersCount} devices` : 'Device connected' : 'Not paired'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-neutral-100 leading-tight truncate">
-                Text &amp; clipboard
-              </h2>
-            </div>
+            <svg aria-hidden="true" viewBox="0 0 180 64" className="w-24 sm:w-40 shrink-0 text-blue-500 dark:text-sky-400">
+              <path d="M3 43C34 59 87 12 60 14S59 81 129 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 5" strokeLinecap="round"/>
+              <circle cx="4" cy="43" r="3" fill="currentColor"/>
+              <g transform="rotate(9 148 32)">
+                <rect x="123" y="6" width="51" height="52" rx="3" fill="#c3e1ff" stroke="#c3e1ff" strokeWidth="5" strokeDasharray="3 3"/>
+                <rect x="126" y="9" width="45" height="46" rx="2" fill="#2556c6"/>
+                <path d="M126 52L147 31 156 38 171 24V55H126Z" fill="#438afa"/>
+                <path d="M126 55L142 44 157 50 171 37V55Z" fill="#78cfff"/>
+                <path d="M130 28L165 15 154 41 145 32 140 37 141 31Z" fill="white"/>
+                <path d="M141 31L165 15 145 32 140 37Z" fill="#91c0ff"/>
+              </g>
+            </svg>
           </div>
-
-          <button
-            type="button"
-            onClick={handlePasteClipboard}
-            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-full bg-[#F5F7FB] hover:bg-[#EAF1FF] dark:bg-white/[0.07] dark:hover:bg-white/[0.13] text-[#111827] dark:text-neutral-100 dark:hover:text-white text-xs font-semibold transition-all duration-200 active:scale-95 border border-[#DCE3ED] hover:border-[#2563EB]/35 dark:border-white/15 dark:ring-1 dark:ring-white/10 shadow-[0_1px_2px_rgba(17,24,39,0.04)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.14)] cursor-pointer flex-shrink-0"
-            title="Paste from your clipboard"
-          >
-            <Clipboard className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" />
-            <span>Paste</span>
-          </button>
-        </div>}
-
-        {/* Text Area */}
-        <form onSubmit={handleSend} className="space-y-3">
-          <div className="relative">
-            <textarea
-              ref={textareaRef}
-              aria-label="Text to share"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={!isConnected}
-              rows={3}
-              placeholder={
-                isConnected
-                  ? connectedPeersCount > 1
-                    ? `Send notes, links, or code to ${connectedPeersCount} devices…`
-                    : 'Write or paste text, links, or code to send…'
-                  : 'Connect a device above to share text'
-              }
-              className="w-full bg-[#F5F7FB] focus:bg-[#FFFFFF] dark:bg-[#07090f] dark:focus:bg-[#07090f] border border-[#DCE3ED] dark:border-white/[0.1] focus:border-[#2563EB] dark:focus:border-blue-400 focus:ring-2 focus:ring-[#2563EB]/15 dark:focus:ring-blue-500/25 text-[#111827] dark:text-white text-[13.5px] sm:text-sm rounded-2xl p-3.5 sm:p-4 placeholder:text-[#64748B]/75 dark:placeholder:text-neutral-500 outline-none transition-all duration-200 resize-y min-h-[96px] disabled:opacity-50 disabled:cursor-not-allowed font-sans leading-relaxed"
-            />
-          </div>
+          <textarea
+            ref={textareaRef}
+            aria-label="Text to share"
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={!isConnected}
+            rows={3}
+            placeholder={isConnected ? 'Write a note, paste a link or drop in some code?' : 'Connect a device above to share text'}
+            className="note-paper my-3 block w-full resize-y bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 disabled:cursor-not-allowed"
+          />
 
           {clipboardError && (
             <p className="text-xs text-amber-600 dark:text-amber-400 animate-in fade-in">
@@ -147,35 +141,21 @@ export const TextShare = React.memo(function TextShare({
           )}
 
           {/* Action Row */}
-          <div className="compose-actions flex items-center justify-between gap-3 pt-0.5">
-            {compact && (
-              <button type="button" onClick={handlePasteClipboard} className="flex items-center gap-2 text-sm font-semibold">
-                <Clipboard className="size-4 text-[#2563EB] dark:text-blue-400" />
-                Paste
-              </button>
-            )}
-            <div className="text-stats flex items-center gap-2 text-xs text-[#64748B] dark:text-neutral-500 tabular-nums">
-              <span>{inputText.length} chars</span>
-              {inputText.length > 0 ? (
-                <>
-                  <span>•</span>
-                  <span>{inputText.trim().split(/\s+/).filter(Boolean).length} words</span>
-                </>
-              ) : (
-                isConnected && (
-                  <span className="hidden sm:inline text-[#64748B]/80 dark:text-neutral-500">
-                    • Ctrl+Enter to send
-                  </span>
-                )
-              )}
-            </div>
-
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <button type="button" onClick={handlePasteClipboard} title="Paste from your clipboard"
+              className="flex h-10 items-center gap-2 rounded-xl bg-blue-500/10 px-3 text-[13px] font-semibold text-blue-700 dark:text-blue-300 transition-colors hover:bg-blue-500/20 active:scale-95">
+              <Clipboard size={16} /> Paste
+            </button>
+            <span className="hidden sm:block mr-auto ml-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {inputText.length} chars
+              {inputText.trim() ? ` ? ${inputText.trim().split(/\s+/).length} words` : isConnected && ' ? Ctrl/? + Enter'}
+            </span>
             <div className="flex items-center gap-2">
               {inputText.trim().length > 0 && (
                 <button
                   type="button"
                   onClick={() => setInputText('')}
-                  className="h-10 px-3.5 rounded-2xl text-[13px] font-medium text-[#64748B] hover:text-[#111827] dark:text-neutral-400 dark:hover:text-white hover:bg-[#F5F7FB] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  className="h-10 px-1 sm:px-3 rounded-2xl text-[13px] font-medium text-[#64748B] hover:text-[#111827] dark:text-neutral-400 dark:hover:text-white hover:bg-[#F5F7FB] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
@@ -184,7 +164,7 @@ export const TextShare = React.memo(function TextShare({
               <button
                 type="submit"
                 disabled={!inputText.trim() || !isConnected}
-                className="group/send relative overflow-hidden h-10 inline-flex items-center justify-center gap-2 px-5 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#087DAF] hover:from-[#1D4ED8] hover:to-[#076C98] dark:from-blue-600 dark:via-blue-500 dark:to-sky-500 dark:hover:from-blue-500 dark:hover:via-sky-500 dark:hover:to-cyan-400 text-white text-[13px] font-semibold border border-[#2563EB]/25 dark:border-blue-400/40 shadow-[0_6px_18px_-4px_rgba(37,99,235,0.38)] dark:shadow-[0_8px_20px_-4px_rgba(37,99,235,0.4),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:shadow-[0_10px_22px_-4px_rgba(8,125,175,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 disabled:opacity-45 disabled:pointer-events-none disabled:shadow-none disabled:translate-y-0 cursor-pointer"
+                className="group/send relative overflow-hidden h-10 inline-flex items-center justify-center gap-2 px-3 sm:px-5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#087DAF] hover:from-[#1D4ED8] hover:to-[#076C98] dark:from-blue-600 dark:via-blue-500 dark:to-sky-500 dark:hover:from-blue-500 dark:hover:via-sky-500 dark:hover:to-cyan-400 text-white text-[13px] font-semibold border border-[#2563EB]/25 dark:border-blue-400/40 shadow-[0_6px_18px_-4px_rgba(37,99,235,0.38)] dark:shadow-[0_8px_20px_-4px_rgba(37,99,235,0.4),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:shadow-[0_10px_22px_-4px_rgba(8,125,175,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 disabled:opacity-65 disabled:pointer-events-none disabled:shadow-none disabled:translate-y-0 cursor-pointer"
               >
                 <span
                   aria-hidden="true"
@@ -204,7 +184,7 @@ export const TextShare = React.memo(function TextShare({
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <h3 className="text-[13px] font-semibold text-[#111827] dark:text-neutral-200">
-              History
+              Note history
             </h3>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-[#FFFFFF] dark:bg-white/[0.06] text-[#111827] dark:text-neutral-300 border border-[#DCE3ED] dark:border-white/[0.08]">
               {messages.length}
@@ -226,14 +206,14 @@ export const TextShare = React.memo(function TextShare({
 
         {/* Message Items or Empty State */}
         {messages.length === 0 ? (
-          <div className="empty-text w-full bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:to-[#090a0f] border border-[#DCE3ED] dark:border-white/[0.09] rounded-3xl p-6 text-center text-[#64748B] dark:text-neutral-500 shadow-[0_4px_14px_rgba(17,24,39,0.03)] dark:shadow-xs">
-            <MessageSquare className="w-6 h-6 mx-auto mb-2 opacity-40 text-[#64748B] dark:text-neutral-400" />
-            <p className="text-[13px] font-medium text-[#111827] dark:text-neutral-300">
-              No shared text yet
-            </p>
-            <p className="text-xs text-[#64748B] dark:text-neutral-500 mt-0.5">
-              Messages and links you send appear here
-            </p>
+          <div className="flex items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 bg-slate-50/60 dark:bg-white/[0.02] px-5 py-4">
+            <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-600 dark:bg-[#14203c] dark:text-blue-300 -rotate-6">
+              <MailOpen size={22} />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">No notes yet</p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Text and links you send or receive will appear here.</p>
+            </div>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -248,7 +228,7 @@ export const TextShare = React.memo(function TextShare({
                   className="group relative bg-[#FFFFFF] dark:bg-gradient-to-b dark:from-[#10121a] dark:to-[#090a0f] border border-[#DCE3ED] dark:border-white/[0.1] hover:border-[#2563EB]/35 dark:hover:border-white/[0.16] rounded-2xl p-3.5 sm:p-4 transition-all duration-200 shadow-[0_4px_14px_rgba(17,24,39,0.04)] dark:shadow-xs animate-card-enter hover:-translate-y-0.5"
                 >
                   {/* Meta Bar */}
-                  <div className="message-meta flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#DCE3ED]/75 dark:border-white/[0.05]">
+                  <div className="message-meta flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-dashed border-[#DCE3ED]/75 dark:border-white/[0.05]">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`text-[11px] font-medium px-2 py-0.5 rounded-full leading-none border tabular-nums ${

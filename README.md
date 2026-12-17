@@ -28,6 +28,14 @@ PeerJS Cloud helps browsers find each other and establish a WebRTC connection. F
 
 PeerJS exchanges SDP offers, answers and ICE candidates over secure signaling. SixDrop uses the ICE servers supplied by PeerJS by default. When direct routes are blocked, pairing requires a reachable TURN relay. The relay forwards encrypted WebRTC traffic.
 
+### Recovery and transfer integrity
+
+Keep both tabs open and use the same release on each device. Each tab retains its session ID, queued files and verified receive offsets in memory. A reload, browser eviction or closing the tab loses that state. SixDrop never reloads automatically.
+
+The browser selects a candidate pair using ICE. The second replacement offer tries relay-only transport when TURN is configured. Signaling retries leave healthy channels alone. SixDrop attempts an ICE restart over a usable channel after a brief interruption. If PeerJS has already closed it, the paired tabs negotiate a replacement instead. After five automatic retries, use Reconnect.
+
+Files use ordered chunks and SHA-256 checkpoints every 512 KiB or 64 KiB on slow connections. The receiver discards unverified fragments when the sender requests its resume offset. Delivery requires a final acknowledgment from every recipient. Debug messages tagged `[SixDrop]` contain failure categories only.
+
 ### Private TURN relay on Vercel
 
 For a deployment with its own coturn relay, configure these environment variables and rebuild.

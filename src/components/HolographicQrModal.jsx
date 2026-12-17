@@ -377,7 +377,7 @@ export const HolographicQrModal = React.memo(function HolographicQrModal({
                 {formattedCode}
               </div>
               <p className="text-xs text-[#64748B] dark:text-neutral-400">
-                Point your camera to connect instantly
+                Scan the QR code to connect
               </p>
             </div>
 
