@@ -31,31 +31,20 @@ function scrollToSection(id) {
 export const Navbar = React.memo(function Navbar({
   staticMascot,
   isReady,
-  connectionStatus, checking,
+  status,
   connectedPeers = [],
   copiedInvite,
   onCopyInvite,
   theme,
   onThemeChange,
 }) {
-  const isConnected = connectionStatus === 'connected';
-  const isConnecting = connectionStatus === 'connecting';
-
-  const statusText = isConnected
-    ? `${connectedPeers.length} connected`
-    : isConnecting
-    ? checking ? 'Checking' : 'Connecting'
-    : isReady
-    ? 'Ready'
-    : 'Starting';
+  const isConnected = status === 'Connected';
+  const isConnecting = ['Validating code', 'Connecting', 'Reconnecting'].includes(status);
+  const statusText = isConnected ? `${connectedPeers.length} connected` : status;
 
   const statusTitle = isConnected
     ? `${connectedPeers.length} device${connectedPeers.length === 1 ? '' : 's'} connected (${connectedPeers.join(', ')})`
-    : isConnecting
-    ? checking ? 'Checking code...' : 'Connecting to peer...'
-    : isReady
-    ? 'Ready to share'
-    : 'Initializing P2P...';
+    : status;
 
   return (
     <header className="app-header sticky top-3 sm:top-5 z-40 w-full px-4 sm:px-6 flex justify-center pointer-events-none">

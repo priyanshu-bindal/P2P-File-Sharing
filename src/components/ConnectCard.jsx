@@ -21,6 +21,7 @@ export const ConnectCard = React.memo(function ConnectCard({
   compact,
   myCode,
   isReady,
+  status,
   pendingCodes,
   pairError,
   checking,
@@ -144,7 +145,7 @@ export const ConnectCard = React.memo(function ConnectCard({
               </div>
 
               <div className="flex items-center gap-2 flex-shrink-0">
-                {isConnected && !isConnecting ? (
+                {status === 'Connected' ? (
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-emerald-500/10 border border-[#A7F3D0] dark:border-emerald-500/25 text-[#059669] dark:text-emerald-300 text-[11.5px] font-medium">
                     <span className="relative flex h-2 w-2 items-center justify-center flex-shrink-0">
                       <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669] dark:bg-emerald-400 opacity-60 animate-radar" />
@@ -154,13 +155,13 @@ export const ConnectCard = React.memo(function ConnectCard({
                       {connectedPeers.length} {connectedPeers.length === 1 ? 'device' : 'devices'}
                     </span>
                   </div>
-                ) : isConnecting ? (
+                ) : isConnecting || status === 'Reconnecting' || !isReady ? (
                   <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11.5px] font-medium animate-in fade-in duration-200">
                     <span className="relative flex h-2 w-2 items-center justify-center">
                       <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-radar" />
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
                     </span>
-                    <span>{checking ? 'Checking...' : 'Connecting...'}</span>
+                    <span>{status}</span>
                   </div>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-emerald-500/10 border border-[#A7F3D0] dark:border-emerald-500/20 text-[11.5px] font-medium text-[#059669] dark:text-emerald-300">
@@ -168,7 +169,7 @@ export const ConnectCard = React.memo(function ConnectCard({
                       <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669]/60 dark:bg-emerald-400/70 animate-radar" />
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#059669] dark:bg-emerald-400" />
                     </span>
-                    <span>{isReady ? 'Ready to pair' : 'Starting…'}</span>
+                    <span>{status}</span>
                   </div>
                 )}
               </div>
@@ -432,7 +433,7 @@ export const ConnectCard = React.memo(function ConnectCard({
                   enterKeyHint="go"
                   onBlur={() => { if (friendCode && !isCodeComplete) setFormatError(true); }}
                   onFocus={(e) => e.target.select()}
-                  disabled={isConnecting || !isReady}
+                  disabled={isConnecting}
                   className="w-full h-12 bg-[#F5F7FB] focus:bg-[#FFFFFF] dark:bg-[#07090f] dark:focus:bg-[#07090f] border border-[#DCE3ED] dark:border-white/[0.1] focus:border-[#2563EB] dark:focus:border-blue-400 focus:ring-2 focus:ring-[#2563EB]/15 dark:focus:ring-blue-500/25 text-[#111827] dark:text-white font-mono tabular-nums text-center sm:text-left text-lg sm:text-xl font-bold tracking-[0.2em] rounded-2xl px-3.5 pr-9 placeholder:font-sans placeholder:text-[13px] placeholder:font-medium placeholder:tracking-[-0.01em] placeholder:text-[#64748B]/75 dark:placeholder:text-neutral-400/65 outline-none transition-all duration-200 disabled:opacity-40 shadow-[inset_0_1px_2px_rgba(17,24,39,0.03)] dark:shadow-none"
                 />
               </div>

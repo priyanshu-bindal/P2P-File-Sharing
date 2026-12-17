@@ -7,7 +7,7 @@ export function diagnose(reason) {
   console.debug('[SixDrop]', reason);
 }
 
-export function monitor(conn, { change, replace, send, initiator, config, refresh }) {
+export function monitor(conn, { change, replace, send, initiator, config, refresh, initialFailure }) {
   const pc = conn.peerConnection;
   const events = new AbortController();
   const { signal } = events;
@@ -32,6 +32,11 @@ export function monitor(conn, { change, replace, send, initiator, config, refres
   }
   function fail(reason) {
     if (stopped || timer || conn.exhausted) return;
+    if (!conn.verified && !conn.remoteSession) {
+      stop();
+      initialFailure?.();
+      return;
+    }
     clearTimeout(handshake);
     clearTimeout(grace);
     clearTimeout(probe);
@@ -149,6 +154,7 @@ export function monitor(conn, { change, replace, send, initiator, config, refres
   }
   window.addEventListener('offline', () => {
     if (conn.exhausted) return;
+    if (!conn.verified && !conn.remoteSession) return fail('offline');
     clearTimeout(handshake);
     clearTimeout(timer);
     clearTimeout(grace);

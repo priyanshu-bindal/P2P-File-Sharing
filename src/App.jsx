@@ -26,7 +26,7 @@ export default function App() {
   const {
     myCode,
     isReady,
-    connectionStatus, notice, reconnect,
+    connectionStatus, status, notice, reconnect, retryLabel,
     connectedPeers = [],
     pendingCodes, pairError, checking, clearPairError,
     error,
@@ -212,8 +212,7 @@ export default function App() {
       <Navbar
         staticMascot={isMobileLayout}
         isReady={isReady}
-        connectionStatus={pendingCodes.length ? 'connecting' : connectionStatus}
-        checking={checking}
+        status={status}
         connectedPeers={connectedPeers}
         copiedInvite={copiedInvite}
         onCopyInvite={handleCopyInvite}
@@ -254,7 +253,7 @@ export default function App() {
           <div role="status" className="mx-auto flex items-center gap-2 rounded-full px-3 py-1 text-xs bg-black/5 dark:bg-white/5 motion-safe:animate-in fade-in">
             <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />
             {notice}
-            {reconnect && <button type="button" className="underline" onClick={reconnect}>Reconnect</button>}
+            {reconnect && <button type="button" className="underline" onClick={reconnect}>{retryLabel}</button>}
           </div>
         )}
         {/* Compact Error Pill */}
@@ -285,6 +284,7 @@ export default function App() {
           isReady={isReady}
           connectedPeers={connectedPeers}
           pendingCodes={pendingCodes}
+          status={status}
           pairError={pairError}
           checking={checking}
           clearPairError={clearPairError}

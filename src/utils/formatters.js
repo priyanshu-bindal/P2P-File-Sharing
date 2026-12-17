@@ -30,9 +30,11 @@ const CODE_CHARS = '0123456789';
 
 export function generateShortCode(length = 6) {
   let result = '';
+  const byte = new Uint8Array(1);
   for (let i = 0; i < length; i++) {
-    const randomIndex = Math.floor(Math.random() * CODE_CHARS.length);
-    result += CODE_CHARS.charAt(randomIndex);
+    // Reject the top six values so all ten digits are equally likely.
+    do { crypto.getRandomValues(byte); } while (byte[0] >= 250);
+    result += CODE_CHARS[byte[0] % 10];
   }
   return result;
 }

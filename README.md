@@ -2,7 +2,7 @@
 
 **Drop anything. Share anywhere.**
 
-SixDrop is a browser app for sending files, links, notes, and code snippets over peer-to-peer connections. Pair devices with a six-character code, an invite link, or a QR code.
+SixDrop is a browser app for sending files, links, notes, and code snippets over peer-to-peer connections. Pair devices with a six-digit code, an invite link, or a QR code.
 
 [Open SixDrop](https://sixdrop.vercel.app/)
 
@@ -19,20 +19,22 @@ You can connect several devices. Files and text you send go to all peers connect
 
 ```mermaid
 flowchart LR
-    A[Browser A] <-->|Signaling| S[SixDrop signaling]
+    A[Browser A] <-->|Signaling| S[PeerJS Cloud]
     B[Browser B] <-->|Signaling| S
     A <-->|Files and text over WebRTC| B
 ```
 
-SixDrop checks the six-digit code on its signaling socket before creating a WebRTC connection. Files and text travel over encrypted WebRTC data channels. Files are sent in chunks and reassembled in the receiving browser’s memory, so large transfers depend on available memory.
+SixDrop uses [PeerJS Cloud](https://peerjs.com/server/cloud) for registration and exchanging WebRTC connection details. The service sees peer IDs and signaling metadata, including network candidates. Files and text travel over encrypted WebRTC data channels. SixDrop keeps received data in browser memory. A TURN relay may carry encrypted packets if a direct path fails.
 
-### Deploying signaling
+### Deploying on Vercel
 
-Run `npm ci` and `npm run signal` on one persistent Node host with WebSocket support. It listens on `PORT` (default 9000). Terminate TLS at a reverse proxy and forward WebSocket upgrades for `/signal/peerjs`, including the query string. Avoid logging query strings. Set `VITE_SIGNAL_URL` to the public HTTPS origin of that host before building the frontend, or proxy that path on the frontend origin. A static Vercel deployment alone cannot run this service. Both devices need this release and the same signaling host.
+Build with `npm run build` and serve `dist/`. Both devices must load this release. No signaling environment variable or separate Node service is required. The browser needs outbound WebSocket access to `wss://0.peerjs.com` on port 443. Development and preview also use the public service.
 
-The server limits each socket source IP to 30 checks and 60 registrations per minute. Behind a proxy, enable `TRUST_SIGNAL_PROXY=true` only if the origin accepts traffic solely from that proxy and it overwrites `X-Real-IP` with the client address. Live sessions, request limits and five-minute records of retired and disconnected codes exist in memory on one process. Restarting it clears those records. The client waits up to 4.5 seconds for validation and 16 seconds for initial negotiation.
+SixDrop generates a random six-digit string and registers it with a SixDrop-specific prefix. A registration collision triggers a bounded retry with a new code. A code or QR link is a temporary address, not proof of identity. Anyone who knows or guesses the code can attempt to connect. Confirm the connected devices before sharing, especially because a send goes to all paired devices.
 
-PeerJS exchanges SDP offers, answers and ICE candidates over secure signaling. SixDrop uses the ICE servers supplied by PeerJS by default. When direct routes are blocked, pairing requires a reachable TURN relay. The relay forwards encrypted WebRTC traffic.
+The browser checks syntax, self-pairing and duplicate sessions locally. Cloud reports a missing peer after an offer. It cannot distinguish expired codes from devices that went offline. SixDrop limits the initial channel handshake to 16 seconds and cancels locally. An offer already forwarded by Cloud cannot be recalled. There is no SixDrop-controlled server-side lookup rate limit.
+
+The [public status page](https://status.peerjs.com/) tracks availability. A signaling outage can prevent new pairings and recovery offers. PeerJS recommends dedicated signaling for high traffic.
 
 ### Recovery and transfer integrity
 
@@ -65,7 +67,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite in two browser tabs to try a transfer locally. Development and preview servers include local signaling by default.
+Open the URL printed by Vite in two browser tabs to try a transfer locally. Both tabs require internet access for signaling.
 
 | Command | Purpose |
 | --- | --- |

@@ -8,8 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "test": "node --test",
-    "preview": "vite preview",
-    "signal": "node server/start.js"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@liqui-design/glass": "^0.8.0",
@@ -21,8 +20,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.0",
-    "tailwindcss": "^4.3.5",
-    "ws": "^8.23.3"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

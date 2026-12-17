@@ -1,5 +1,6 @@
-import { checkPeer, messages as pairingMessages, pairingCode } from '../lib/pairing';
-import { monitor, backoff, diagnose } from '../lib/link';
+import { startSignaling, connectionView, starting } from '../lib/signaling';
+import { PEER_PREFIX, unavailableTarget, messages as pairingMessages, pairingCode } from '../lib/pairing';
+import { monitor, diagnose } from '../lib/link';
 import { streamFile, recipient, checksum } from '../lib/stream';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PeerModule from 'peerjs';
@@ -9,8 +10,7 @@ import { generateShortCode, isShareCode } from '../utils/formatters';
 // Handle both default and named export interop across bundlers
 const Peer = PeerModule.Peer || PeerModule.default || PeerModule;
 
-const PEER_PREFIX = 'p2p-drop-';
-const PAIR_TIMEOUT_MS = 30_000;
+
 const IMAGE_EXTENSION_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 
 function arraysEqual(a, b) {
@@ -84,21 +84,22 @@ function revokeTransferUrls(transfer) {
 
 export function usePeer() {
   const [myCode, setMyCode] = useState(() => generateShortCode());
-  const [connectionStatus, setConnectionStatus] = useState('idle'); // 'idle' | 'connecting' | 'connected' | 'disconnected'
   const [connectedPeers, setConnectedPeers] = useState([]); // array of active peer codes: ['482910', '915042']
   const [error, setError] = useState(null);
   const [transfers, setTransfers] = useState([]);
   const [messages, setMessages] = useState([]);
   const [unreadTextCount, setUnreadTextCount] = useState(0);
   const [unreadTransferCount, setUnreadTransferCount] = useState(0);
-  const [isReady, setIsReady] = useState(false);
+
 
   // Mutable refs to prevent stale closures and unnecessary re-renders
   const peerRef = useRef(null);
   const connectionsRef = useRef(new Map()); // Map<remoteCode, conn>
-  const [session] = useState(() => crypto.randomUUID());
+  const cancelledOffers = useRef(new Map());
   const [health, setHealth] = useState({});
-  const [signalState, setSignalState] = useState('');
+  const [service, setService] = useState(starting);
+  const collisions = useRef(0);
+  const ensureRelay = useRef(null);
   const retrySignal = useRef(null);
   const refreshRelay = useRef(null);
   const completed = useRef(new Map());
@@ -114,7 +115,7 @@ export function usePeer() {
   const request = useRef(null);
   const [checking, setChecking] = useState('');
   const [pairError, setPairError] = useState('');
-  const isReadyRef = useRef(false);
+
   const myCodeRef = useRef(myCode);
   const cancelledTransfersRef = useRef(new Set());
   const receivingBuffersRef = useRef(new Map());
@@ -165,18 +166,12 @@ export function usePeer() {
     connectionsRef.current.forEach((conn, code) => {
       if (conn && conn.open && !conn.paused) {
         openCodes.push(code);
-      } else if (!conn.exhausted) {
+      } else if (!conn.remoteSession && !conn.exhausted) {
         pending.push(code);
       }
     });
     setConnectedPeers((prev) => (arraysEqual(prev, openCodes) ? prev : openCodes));
     setPendingCodes((prev) => (arraysEqual(prev, pending) ? prev : pending));
-    if (openCodes.length > 0) {
-      setConnectionStatus((prev) => (prev === 'connected' ? prev : 'connected'));
-    } else {
-      const nextStatus = pending.length ? 'connecting' : 'idle';
-      setConnectionStatus((prev) => (prev === nextStatus ? prev : nextStatus));
-    }
   }, []);
 
   // Flush batched transfer progress patches once per frame
@@ -270,11 +265,14 @@ export function usePeer() {
     if (connectionsRef.current.get(code) !== conn) return;
     connectionsRef.current.delete(code);
     clearTimeout(conn.pairDeadline);
-    if (!conn.verified && peerRef.current?.open) {
-      peerRef.current.socket.send({ type: 'CANCEL', dst: conn.peer, payload: { connectionId: conn.connectionId } });
+    if (!conn.open && conn.outbound && !conn.remoteSession && !conn.expired) {
+      // Cloud EXPIRE identifies a peer, not an individual offer.
+      const now = Date.now();
+      const recent = cancelledOffers.current;
+      for (const [key, until] of recent) if (until <= now) recent.delete(key);
+      recent.set(code, now + 8000);
     }
     for (const links of pendingDeliveryAcksRef.current.values()) links.get(code)?.wake();
-    conn.validation?.abort();
     conn.watch?.stop();
     publish(code);
     conn.close();
@@ -293,19 +291,20 @@ export function usePeer() {
       const remoteCode = extractCode(conn.peer);
       const existing = connectionsRef.current.get(remoteCode);
       if (existing === conn) return;
-      if (!isShareCode(remoteCode) || remoteCode === myCodeRef.current ||
+      if (conn.peer !== PEER_PREFIX + remoteCode || !isShareCode(remoteCode) || remoteCode === myCodeRef.current ||
           (!existing && conn.metadata?.resume) ||
           (existing && !existing.replacing && (existing.open || existing.connectionId < conn.connectionId))) {
         conn.close();
         return;
       }
+      if (!outbound) ensureRelay.current?.();
       conn.attempt = attempt || (existing?.remoteSession ? Math.min(5, existing.attempt + 1) : 0);
-      conn.localSession = session;
+      conn.outbound = outbound;
+      conn.localSession = existing?.localSession || crypto.randomUUID();
       conn.remoteSession = existing?.remoteSession;
       conn.paused = true;
       connectionsRef.current.set(remoteCode, conn);
       clearTimeout(existing?.pairDeadline);
-      existing?.validation?.abort();
       existing?.watch?.stop();
       existing?.close();
       syncConnectedPeers();
@@ -316,37 +315,31 @@ export function usePeer() {
         removeConnection(conn);
       }
       if (!conn.remoteSession) conn.pairDeadline = setTimeout(failInitial, 16000);
-      const replace = async () => {
-        if (!active()) return;
-        refreshRelay.current?.();
+      const replace = () => {
+        if (!active() || !conn.remoteSession || !conn.paused || conn.exhausted) return;
         const peer = peerRef.current;
+        if (!peer?.open) {
+          conn.awaitingSignal = true;
+          return;
+        }
+        conn.awaitingSignal = false;
+        refreshRelay.current?.();
         conn.attempt++;
         try {
-          if (peer?.open) {
-            const validation = new AbortController();
-            conn.validation = validation;
-            const result = await checkPeer(peer, conn.peer, validation.signal);
-            if (!active() || validation.signal.aborted || !conn.paused) return;
-            if (result.status !== 'active') {
-              if (['invalid', 'expired', 'limited'].includes(result.status)) {
-                conn.attempt = 5;
-                setPairError(pairingMessages[result.status]);
-              }
-              conn.watch.fail(result.status === 'offline' ? 'peer' : 'signaling');
-              return;
-            }
-            const options = peer.options.config;
-            const relay = options?.iceServers?.some(server => /turns?:/.test(String(server.urls)));
-            // PeerJS constructs the RTCPeerConnection synchronously.
-            if (relay && conn.attempt === 2) peer.options.config = { ...options, iceTransportPolicy: 'relay' };
-            let next;
-            try {
-              next = peer.connect(conn.peer, { connectionId: result.connectionId, reliable: true, metadata: { resume: !!conn.remoteSession } });
-            } finally { peer.options.config = options; }
-            if (next) return attach(next, true, conn.attempt);
-          }
+          const options = peer.options.config;
+          const relay = options?.iceServers?.some(server => /turns?:/.test(String(server.urls)));
+          // PeerJS constructs the RTCPeerConnection synchronously.
+          if (relay && conn.attempt === 2) peer.options.config = { ...options, iceTransportPolicy: 'relay' };
+          let next;
+          try {
+            next = peer.connect(conn.peer, { reliable: true, metadata: { resume: !!conn.remoteSession } });
+          } finally { peer.options.config = options; }
+          if (next) return attach(next, true, conn.attempt);
         } catch { diagnose('offer'); }
         conn.watch.fail('signaling');
+      };
+      conn.resumeSignaling = () => {
+        if (conn.awaitingSignal && active()) replace();
       };
       conn.retry = () => {
         conn.attempt = 0;
@@ -356,14 +349,11 @@ export function usePeer() {
       };
       conn.watch = monitor(conn, {
         initiator: outbound, replace, send: sendPacket,
-        refresh: refreshRelay.current,
+        refresh: reason => refreshRelay.current?.(reason),
+        initialFailure: failInitial,
         config: () => peerRef.current?.options.config,
         change(state, reason) {
           if (!active()) return;
-          if (state === 'Reconnecting' && !conn.remoteSession) {
-            queueMicrotask(failInitial);
-            return;
-          }
           if (state !== 'Connected' || !conn.announced) {
             for (const links of pendingDeliveryAcksRef.current.values()) links.get(remoteCode)?.wake();
           }
@@ -616,7 +606,7 @@ export function usePeer() {
         }
       }
     },
-    [extractCode, rememberText, removeConnection, scheduleProgressUpdate, syncConnectedPeers, updateTransfer, publish, session]
+    [extractCode, rememberText, removeConnection, scheduleProgressUpdate, syncConnectedPeers, updateTransfer, publish]
   );
 
   const stopChecking = useCallback(() => {
@@ -643,12 +633,11 @@ export function usePeer() {
     request.current = controller;
     setChecking(target);
     try {
-      const result = await checkPeer(peer, PEER_PREFIX + target, controller.signal);
+      await ensureRelay.current?.();
       if (request.current !== controller || peer !== peerRef.current) return;
-      if (result.status !== 'active') return setPairError(pairingMessages[result.status] || pairingMessages.network);
       if (connectionsRef.current.has(target)) return;
       if (!peer.open || !navigator.onLine) return setPairError(pairingMessages.network);
-      const conn = peer.connect(PEER_PREFIX + target, { connectionId: result.connectionId, reliable: true });
+      const conn = peer.connect(PEER_PREFIX + target, { reliable: true });
       if (!conn) throw Error();
       setupConnection(conn, true);
     } catch {
@@ -674,7 +663,7 @@ export function usePeer() {
     for (const { id } of sendQueueRef.current.splice(0)) {
       updateTransfer(id, { status: 'cancelled', speed: 0, error: 'Disconnected before sending' });
     }
-    setConnectionStatus('disconnected');
+
   }, [disconnectPeer, stopChecking, updateTransfer]);
 
   // Cancel a transfer
@@ -817,43 +806,9 @@ export function usePeer() {
 
   useEffect(() => {
     const lifetime = new AbortController();
-    let peer;
-    let reconnectTimer;
-    let signalingTimer;
-    let attempts = 0;
-    let relayConfig;
-    let fatal = false;
+    let peer, relay, relayConfig;
     const connections = connectionsRef.current;
-    const ready = (value) => {
-      isReadyRef.current = value;
-      setIsReady(value);
-    };
-    ready(false);
-
-    function scheduleRetry() {
-      if (fatal || lifetime.signal.aborted || reconnectTimer || !navigator.onLine) return;
-      if (attempts >= 5) return setSignalState('Disconnected');
-      setSignalState('Reconnecting');
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null;
-        if (!navigator.onLine) return;
-        if (peer?.destroyed || !peer) startPeer();
-        else if (peer.disconnected) {
-          watchSignaling();
-          try { peer.reconnect(); } catch { scheduleRetry(); }
-        }
-      }, backoff(attempts++));
-    }
-
-    function watchSignaling() {
-      clearTimeout(signalingTimer);
-      signalingTimer = setTimeout(() => {
-        if (peer.open) return;
-        diagnose('signaling');
-        peer.disconnect();
-        scheduleRetry();
-      }, PAIR_TIMEOUT_MS);
-    }
+    const signal = lifetime.signal;
 
     function abortInitial() {
       if (request.current) {
@@ -867,33 +822,61 @@ export function usePeer() {
       });
     }
 
-    function startPeer() {
-      if (lifetime.signal.aborted) return;
-      try {
-        const endpoint = new URL(import.meta.env.VITE_SIGNAL_URL || window.location.origin);
-        const secure = ['https:', 'wss:'].includes(endpoint.protocol);
-        peer = new Peer(PEER_PREFIX + myCode, {
-          host: endpoint.hostname,
-          port: Number(endpoint.port || (secure ? 443 : 80)),
-          path: '/signal/',
-          secure,
-          debug: 0,
+    // Load optional private TURN credentials only for a pairing attempt.
+    ensureRelay.current = () => {
+      relay ??= configureRelay(signal, config => {
+        relayConfig = config;
+        if (peer) peer.options.config = config;
+        for (const conn of connections.values()) {
+          const pc = conn.peerConnection;
+          if (!pc || pc.signalingState === 'closed') continue;
+          try { pc.setConfiguration({ ...pc.getConfiguration(), ...config }); }
+          catch { diagnose('relay-config'); }
+        }
+      }, diagnose).then(refresh => {
+        if (!signal.aborted) refreshRelay.current = refresh;
+      });
+      return relay;
+    };
+
+    retrySignal.current = startSignaling({
+      code: myCode, signal, update: setService, onLoss: abortInitial,
+      create() {
+        // Omitting host, path and key uses PeerJS Cloud over TLS.
+        return new Peer(PEER_PREFIX + myCode, {
+          secure: true, debug: 0,
           ...(relayConfig && { config: relayConfig }),
         });
-      } catch (err) {
-        setError(`Could not start WebRTC: ${err.message}`);
-        return;
-      }
-      peerRef.current = peer;
-      watchSignaling();
-      peer.on('open', () => {
-        clearTimeout(signalingTimer);
-        clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-        attempts = 0;
-        setSignalState('');
-        ready(true);
-
+      },
+      onCollision() {
+        if (++collisions.current > 3) return false;
+        setMyCode(generateShortCode());
+        return true;
+      },
+      onPeer(current) {
+        peer = peerRef.current = current;
+        current.on('error', error => {
+          if (signal.aborted || peer !== current) return;
+          const target = unavailableTarget(error);
+          const conn = connections.get(target);
+          if (!conn?.outbound || conn.open || conn.verified) return;
+          if (cancelledOffers.current.get(target) > Date.now()) return;
+          if (conn.remoteSession) {
+            conn.watch.fail('peer');
+          } else {
+            conn.expired = true;
+            removeConnection(conn);
+            setPairError(pairingMessages.unavailable);
+          }
+        });
+        current.on('connection', conn => {
+          if (signal.aborted || peer !== current) conn.close();
+          else setupConnection(conn);
+        });
+      },
+      onReady() {
+        collisions.current = 0;
+        connections.forEach(conn => conn.resumeSignaling?.());
         const url = new URL(window.location.href);
         if (!autoConnectAttemptedRef.current && url.searchParams.has('code')) {
           autoConnectAttemptedRef.current = true;
@@ -901,76 +884,16 @@ export function usePeer() {
           url.searchParams.delete('code');
           window.history.replaceState(window.history.state, '', url);
         }
-      });
-      peer.socket.on('message', packet => {
-        if (packet.type !== 'CANCELLED' || lifetime.signal.aborted) return;
-        const conn = connections.get(packet.src?.slice(PEER_PREFIX.length));
-        if (conn && !conn.verified && conn.connectionId === packet.request) removeConnection(conn);
-      });
-      peer.on('connection', setupConnection);
-      peer.on('error', (err) => {
-        if (['browser-incompatible', 'invalid-id', 'invalid-key', 'ssl-unavailable'].includes(err.type)) {
-          fatal = true;
-          clearTimeout(signalingTimer);
-          setError(err.message);
-        } else if (err.type === 'unavailable-id') {
-          setMyCode(generateShortCode());
-        } else {
-          diagnose('signaling');
-        }
-      });
-      peer.on('disconnected', () => {
-        clearTimeout(signalingTimer);
-        ready(false);
-        abortInitial();
-        if (fatal) return;
-        diagnose('signaling');
-        scheduleRetry();
-      });
-    }
-
-    // Rotate credentials without changing the signaling ID or forcing new offers.
-    const relay = configureRelay(lifetime.signal, (config) => {
-      relayConfig = config;
-      if (peer) peer.options.config = config;
-      for (const conn of connections.values()) {
-        const pc = conn.peerConnection;
-        if (!pc || pc.signalingState === 'closed') continue;
-        try { pc.setConfiguration({ ...pc.getConfiguration(), ...config }); }
-        catch { diagnose('relay-config'); }
-      }
-    }, diagnose);
-    relay.then(refresh => {
-      if (lifetime.signal.aborted) return;
-      refreshRelay.current = refresh;
-      startPeer();
+      },
     });
-    const resume = () => {
-      if (peer?.disconnected || peer?.destroyed) scheduleRetry();
-    };
-    retrySignal.current = () => { attempts = 0; scheduleRetry(); };
-    const network = () => {
-      if (!navigator.onLine) { abortInitial(); setSignalState('Offline'); }
-      else if (peer?.open) setSignalState('');
-      else resume();
-    };
-    if (!navigator.onLine) network();
-    window.addEventListener('offline', network, { signal: lifetime.signal });
-    window.addEventListener('online', network, { signal: lifetime.signal });
-    document.addEventListener('visibilitychange', resume);
     return () => {
-      lifetime.abort();
       stopChecking();
-      clearTimeout(reconnectTimer);
-      clearTimeout(signalingTimer);
       retrySignal.current = null;
       refreshRelay.current = null;
-      document.removeEventListener('visibilitychange', resume);
-      isReadyRef.current = false;
+      ensureRelay.current = null;
       peerRef.current = null;
-      peer?.removeAllListeners();
-      connections.forEach((conn) => removeConnection(conn));
-      peer?.destroy();
+      connections.forEach(conn => removeConnection(conn));
+      lifetime.abort();
     };
   }, [myCode, connectToPeer, setupConnection, removeConnection, stopChecking]);
 
@@ -1097,7 +1020,6 @@ export function usePeer() {
   const regenerateCode = useCallback(() => {
     clearError();
     disconnect();
-    if (peerRef.current?.open) peerRef.current.socket.send({ type: 'RETIRE' });
     const freshCode = generateShortCode();
     setMyCode(freshCode);
   }, [clearError, disconnect]);
@@ -1105,24 +1027,29 @@ export function usePeer() {
   const states = Object.values(health).filter(Boolean);
   const issue = ['Disconnected', 'Reconnecting', 'Unstable', 'Recovered']
     .map(state => states.find(item => item.state === state)).find(Boolean);
-  const failed = signalState === 'Disconnected' || issue?.state === 'Disconnected';
+  const view = connectionView(service, myCode, checking, pendingCodes, connectedPeers, issue);
+  const failed = issue?.state === 'Disconnected';
   const busy = transfers.some(t => ['sending', 'receiving'].includes(t.status));
-  const notice = signalState === 'Offline' ? 'Your internet connection is unavailable.'
+  const unavailable = ['unavailable', 'offline'].includes(service.transport);
+  const notice = unavailable ? (service.transport === 'offline'
+      ? 'Your internet connection is unavailable.' : 'Pairing service unavailable.')
+    : view.pairing ? ''
     : failed ? 'Unable to connect. Try reconnecting.' + (busy ? ' Refreshing could interrupt your transfer.' : '')
     : issue?.state === 'Unstable' ? 'Connection unstable. Optimizing...'
     : issue?.state === 'Reconnecting' && busy ? 'Transfer paused. Reconnecting...'
-    : issue?.reason === 'peer' ? 'Waiting for the other device...'
-    : signalState || issue?.state === 'Reconnecting' ? 'Reconnecting automatically...'
+    : issue?.state === 'Reconnecting' && view.ready ? 'Reconnecting automatically...'
     : issue?.state === 'Recovered' ? 'Connection restored.' : '';
   return {
     notice,
-    reconnect: failed && signalState !== 'Offline' ? () => {
-      if (signalState === 'Disconnected') retrySignal.current?.();
-      connectionsRef.current.forEach(conn => { if (conn.exhausted) conn.retry(); });
-    } : null,
+    retryLabel: unavailable ? 'Retry service' : 'Reconnect',
+    reconnect: unavailable ? (service.retryable && service.transport !== 'offline' ? () => retrySignal.current?.() : null)
+      : failed ? () => {
+        connectionsRef.current.forEach(conn => { if (conn.exhausted) conn.retry(); });
+      } : null,
     myCode,
-    isReady,
-    connectionStatus: checking && !connectedPeers.length ? 'connecting' : connectionStatus,
+    isReady: view.ready,
+    status: view.status,
+    connectionStatus: connectedPeers.length ? 'connected' : view.pairing ? 'connecting' : 'idle',
     connectedPeers,
     connectedPeerCode: connectedPeers.length > 1 ? `${connectedPeers.length} devices` : connectedPeers[0] || null,
     pendingCodes: checking ? [...new Set([...pendingCodes, checking])] : pendingCodes,
