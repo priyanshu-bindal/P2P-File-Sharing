@@ -808,21 +808,11 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
   .share-code [role="button"] > span:last-child { background: none; border: 0; padding: 0; font-size: 14px; box-shadow: none; }
   .share-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .share-actions button { padding: 0 6px; font-size: 14px; }
-  .pair-grid form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-  .pair-grid form > div:first-child { display: none; }
-  #peer-code-input { height: 46px; font-size: 16px; padding-inline: 6px 44px; text-align: center; }
-  #peer-code-input:placeholder-shown { padding-inline: 4px; }
-  #peer-code-input::placeholder { font-size: 14px; }
-  .dark #peer-code-input {
-    background-color: rgb(82 149 255 / 9%);
-    border-color: rgb(82 149 255 / 68%);
-  }
-  .dark #peer-code-input::placeholder { color: #9CA3AF; }
-  .dark #peer-code-input:focus {
-    border-color: #5295FF;
-    box-shadow: 0 0 0 3px rgb(82 149 255 / 20%);
-  }
-  #peer-code-input + button { right: 1px; }
+  .pair-grid form { gap: 8px; }
+  .pair-grid form label { font-size: 14px; }
+  .pair-grid form > div:first-child button { margin-block: -10px; }
+  .pair-card .peer-slots span { height: 46px; }
+  #peer-code-input { font-size: 16px; }
   .pair-grid [type="submit"] { height: 46px; padding: 0 14px; font-size: 14px; }
   .cancel-pair { height: 46px; padding-inline: 8px; }
   .pair-grid [type="submit"] svg:not(.animate-spin) { display: none; }
@@ -997,8 +987,85 @@ html[data-theme-reveal]::view-transition-new(app-mascot) {
   }
   .pair-card .ticket-action:is(:hover,[aria-expanded="true"]) { background-color: #ffffff38; }
   .pair-card .pair-grid { grid-template-columns: 1.08fr 28px 1fr; gap: 10px; }
-  .pair-card .pair-grid form { padding-block: 8px; }
   .pair-card .pair-heading { border: none; padding-bottom: 0; }
-  .pair-card .pair-grid form input { border-radius: 12px; }
-  .pair-card .pair-grid form button[type=submit] { border-radius: 12px; }
+  .pair-card .pair-grid form {
+    padding: 12px 14px;
+    border-radius: 17px;
+    background: linear-gradient(135deg, #397cff17, #299aea07);
+    box-shadow: inset 0 0 0 1px #609aff38;
+    mask: radial-gradient(circle at 0 50%, transparent 8px, black 9px);
+  }
+  .pair-card .pair-grid form button[type=submit] { border-radius: 10px; height: 36px; }
+  .pair-card .pair-grid form button[type=submit]:disabled {
+    opacity: 1;
+    background: #357afa22;
+    color: #436599;
+    border-color: #599aff33;
+  }
+  .dark .pair-card .pair-grid form button[type=submit]:disabled { color: #99b8ea; }
+}
+
+.peer-slots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  pointer-events: none;
+}
+.peer-slots span {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 9px;
+  background: white;
+  color: #1655c4;
+  border: 1px solid #799cce55;
+  font: 700 21px "JetBrains Mono", monospace;
+  transition: border-color .15s, background-color .15s;
+}
+.dark .peer-slots span { background: #0a101e; color: #eff6ff; }
+.peer-slots i { width: 9px; height: 2px; background: #7892b6; border-radius: 2px; }
+.peer-slots .filled { background: #438dff22; border-color: #5295ff99; }
+.peer-slots:has(+ input:focus) .next,
+.peer-slots:has(+ input:focus) .filled:last-child {
+  border-color: #5295ff;
+  box-shadow: 0 0 0 2px #5295ff33;
+}
+.peer-slots + input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .peer-slots b {
+    animation: peer-digit-in 220ms ease-out;
+  }
+  .peer-slots:has(+ input:focus) .next i {
+    background: #5295ff;
+    animation: peer-slot-ready 260ms ease-out;
+  }
+  @keyframes peer-digit-in {
+    from { opacity: 0; transform: translateY(8px) scale(.76); }
+    65% { opacity: 1; transform: translateY(-2px) scale(1.08); }
+    to { transform: none; }
+  }
+  @keyframes peer-slot-ready {
+    from { transform: scaleX(.4); }
+    60% { transform: scaleX(1.5); }
+    to { transform: none; }
+  }
+}
+.pair-grid form:has(input[aria-invalid="true"]) .peer-slots span,
+#sharing-workspace #peer-code-input[aria-invalid="true"] { border-color: #f43f5e99; }
+.pair-grid .cancel-pair { justify-content: center; }
+@media (width >= 48rem) {
+  .pair-grid .cancel-pair { height: 36px; color: #5295ff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #pair-feedback { animation: pair-feedback-in 160ms ease-out; }
+  @keyframes pair-feedback-in {
+    from { opacity: 0; transform: translateY(-3px); }
+  }
 }

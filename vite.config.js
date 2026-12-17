@@ -1,3 +1,4 @@
+import { attachSignaling } from './server/signaling.js'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -10,6 +11,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   base: './',
   plugins: [
+    {
+      name: 'sixdrop-signal',
+      configureServer(server) { attachSignaling(server.httpServer) },
+      configurePreviewServer(server) { attachSignaling(server.httpServer) },
+    },
     react(),
     tailwindcss(),
   ],

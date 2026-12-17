@@ -31,7 +31,7 @@ function scrollToSection(id) {
 export const Navbar = React.memo(function Navbar({
   staticMascot,
   isReady,
-  connectionStatus,
+  connectionStatus, checking,
   connectedPeers = [],
   copiedInvite,
   onCopyInvite,
@@ -44,7 +44,7 @@ export const Navbar = React.memo(function Navbar({
   const statusText = isConnected
     ? `${connectedPeers.length} connected`
     : isConnecting
-    ? 'Connecting'
+    ? checking ? 'Checking' : 'Connecting'
     : isReady
     ? 'Ready'
     : 'Starting';
@@ -52,7 +52,7 @@ export const Navbar = React.memo(function Navbar({
   const statusTitle = isConnected
     ? `${connectedPeers.length} device${connectedPeers.length === 1 ? '' : 's'} connected (${connectedPeers.join(', ')})`
     : isConnecting
-    ? 'Connecting to peer...'
+    ? checking ? 'Checking code...' : 'Connecting to peer...'
     : isReady
     ? 'Ready to share'
     : 'Initializing P2P...';

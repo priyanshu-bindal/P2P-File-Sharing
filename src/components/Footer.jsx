@@ -1,6 +1,5 @@
 import React from 'react';
 
-const GITHUB_URL = 'https://github.com/priyanshu-bindal/P2P-File-Sharing';
 const CURRENT_YEAR = new Date().getFullYear();
 
 /**
@@ -37,14 +36,6 @@ export const Footer = React.memo(function Footer({ mascotAnimationsEnabled = tru
               Mascot: {mascotAnimationsEnabled ? 'On' : 'Off'}
             </button>
           )}
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#111827] dark:hover:text-[#F5F6FA] transition-colors duration-150"
-          >
-            GitHub
-          </a>
           <span className="text-[#64748B]/80 dark:text-[#9CA3AF]/75">
             © {CURRENT_YEAR} SixDrop
           </span>

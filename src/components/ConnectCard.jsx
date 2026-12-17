@@ -13,7 +13,8 @@ import {
   ChevronDown,
   ArrowLeftRight
 } from 'lucide-react';
-import { sanitizeCode, isShareCode } from '../utils/formatters';
+import { isShareCode } from '../utils/formatters';
+import { pairingCode } from '../lib/pairing';
 import { useCardSpotlight } from '../hooks/useCardSpotlight';
 
 export const ConnectCard = React.memo(function ConnectCard({
@@ -21,6 +22,9 @@ export const ConnectCard = React.memo(function ConnectCard({
   myCode,
   isReady,
   pendingCodes,
+  pairError,
+  checking,
+  clearPairError,
   connectedPeers = [],
   shareableUrl,
   isQrOpen = false,
@@ -30,7 +34,12 @@ export const ConnectCard = React.memo(function ConnectCard({
   onDisconnectPeer,
   onRegenerateCode,
 }) {
-  const [friendCode, setFriendCode] = useState(() => sanitizeCode(new URLSearchParams(location.search).get('code')));
+  const [friendCode, setFriendCode] = useState(() => {
+    const value = pairingCode(new URLSearchParams(location.search).get('code'));
+    return isShareCode(value) ? value : '';
+  });
+  const [formatError, setFormatError] = useState(false);
+  const feedback = formatError ? 'Enter exactly six digits.' : pairError;
   const submittedCode = useRef(friendCode);
   useEffect(() => {
     const code = submittedCode.current;
@@ -70,7 +79,9 @@ export const ConnectCard = React.memo(function ConnectCard({
     setTimeout(() => setIsRotating(false), 500);
   };
 
-  const handleCancelPairing = () => {
+  const handleCancelPairing = (event) => {
+    // The same button can become a submit control during this click.
+    event.preventDefault();
     // Leave established data channels alone when cancelling a new pairing.
     pendingCodes.forEach(onDisconnectPeer);
   };
@@ -133,7 +144,7 @@ export const ConnectCard = React.memo(function ConnectCard({
               </div>
 
               <div className="flex items-center gap-2 flex-shrink-0">
-                {isConnected ? (
+                {isConnected && !isConnecting ? (
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-emerald-500/10 border border-[#A7F3D0] dark:border-emerald-500/25 text-[#059669] dark:text-emerald-300 text-[11.5px] font-medium">
                     <span className="relative flex h-2 w-2 items-center justify-center flex-shrink-0">
                       <span className="absolute inline-flex h-full w-full rounded-full bg-[#059669] dark:bg-emerald-400 opacity-60 animate-radar" />
@@ -149,14 +160,7 @@ export const ConnectCard = React.memo(function ConnectCard({
                       <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-radar" />
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
                     </span>
-                    <span>Connecting…</span>
-                    <button
-                      type="button"
-                      onClick={onDisconnect}
-                      className="ml-0.5 text-[11px] font-semibold underline underline-offset-2 text-amber-700 dark:text-amber-200 hover:text-amber-900 dark:hover:text-white cursor-pointer"
-                    >
-                      Cancel
-                    </button>
+                    <span>{checking ? 'Checking...' : 'Connecting...'}</span>
                   </div>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-emerald-500/10 border border-[#A7F3D0] dark:border-emerald-500/20 text-[11.5px] font-medium text-[#059669] dark:text-emerald-300">
@@ -381,60 +385,64 @@ export const ConnectCard = React.memo(function ConnectCard({
             {/* RIGHT: Connect to Peer */}
             <form onSubmit={handleSubmit} className="flex flex-col justify-between gap-2 min-w-0">
               <div className="flex items-center justify-between gap-2 min-h-[22px]">
-                <label
-                  htmlFor="peer-code-input"
-                  className="text-xs font-medium text-[#111827] dark:text-neutral-200"
-                >
+                <label htmlFor="peer-code-input" className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   {isConnected ? 'Add another device' : 'Connect to a peer'}
                 </label>
-                <span
-                  className={`text-[11px] font-mono tabular-nums font-medium transition-colors duration-200 ${
-                    isCodeComplete
-                      ? 'text-[#059669] dark:text-emerald-400'
-                      : 'text-[#64748B] dark:text-neutral-500'
-                  }`}
-                >
-                  {friendCode.length}/6 digits
-                </span>
+                {friendCode && !isConnecting ? (
+                  <button type="button" className="text-xs text-blue-600 dark:text-blue-300 hover:underline"
+                    onClick={() => {
+                      clearPairError();
+                      setFormatError(false);
+                      setFriendCode('');
+                      document.getElementById('peer-code-input')?.focus();
+                    }}>Clear</button>
+                ) : (
+                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{friendCode.length}/6 digits</span>
+                )}
               </div>
 
               <div className="relative">
-                {compact && isConnecting && (
-                  <span role="status" className="absolute inset-0 flex items-center justify-center text-sm">Connecting…</span>
-                )}
+                <div aria-hidden="true" className="peer-slots">
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <span key={i} className={friendCode[i] ? 'filled' : i === friendCode.length ? 'next' : ''}>
+                      {friendCode[i] ? <b key={friendCode[i]}>{friendCode[i]}</b> : <i />}
+                    </span>
+                  ))}
+                </div>
                 <input
                   id="peer-code-input"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
-                  maxLength={6}
                   value={friendCode}
-                  onChange={(e) => setFriendCode(sanitizeCode(e.target.value).slice(0, 6))}
+                  onChange={(e) => {
+                    const value = pairingCode(e.target.value);
+                    clearPairError();
+                    const valid = /^\d{0,6}$/.test(value);
+                    setFormatError(!valid);
+                    setFriendCode(valid ? value : '');
+                  }}
                   placeholder={compact ? '6-digit code' : isConnected ? 'Add 6-digit code' : 'Enter 6-digit code'}
                   aria-label="6-digit peer share code"
-                  aria-invalid={friendCode.length >= 6 && !isCodeComplete}
+                  aria-invalid={!!feedback}
+                  aria-describedby={feedback || isConnecting ? 'pair-feedback' : undefined}
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
                   enterKeyHint="go"
+                  onBlur={() => { if (friendCode && !isCodeComplete) setFormatError(true); }}
                   onFocus={(e) => e.target.select()}
                   disabled={isConnecting || !isReady}
-                  hidden={compact && isConnecting}
                   className="w-full h-12 bg-[#F5F7FB] focus:bg-[#FFFFFF] dark:bg-[#07090f] dark:focus:bg-[#07090f] border border-[#DCE3ED] dark:border-white/[0.1] focus:border-[#2563EB] dark:focus:border-blue-400 focus:ring-2 focus:ring-[#2563EB]/15 dark:focus:ring-blue-500/25 text-[#111827] dark:text-white font-mono tabular-nums text-center sm:text-left text-lg sm:text-xl font-bold tracking-[0.2em] rounded-2xl px-3.5 pr-9 placeholder:font-sans placeholder:text-[13px] placeholder:font-medium placeholder:tracking-[-0.01em] placeholder:text-[#64748B]/75 dark:placeholder:text-neutral-400/65 outline-none transition-all duration-200 disabled:opacity-40 shadow-[inset_0_1px_2px_rgba(17,24,39,0.03)] dark:shadow-none"
                 />
-                {friendCode && !isConnecting && (
-                  <button
-                    type="button"
-                    onClick={() => setFriendCode('')}
-                    aria-label="Clear code"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-[#64748B] hover:text-[#111827] dark:text-neutral-500 dark:hover:text-neutral-200 hover:bg-[#E5EBF4] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
 
-              {compact && isConnecting ? (
+              {(feedback || isConnecting) && (
+                <p id="pair-feedback" role="status" className={feedback ? 'text-xs text-rose-600 dark:text-rose-400' : 'text-xs text-blue-600 dark:text-blue-300'}>
+                  {feedback || (checking ? 'Checking code…' : 'Connecting securely...')}
+                </p>
+              )}
+              {isConnecting ? (
                 <button type="button" className="cancel-pair flex items-center gap-2 text-sm font-semibold" onClick={handleCancelPairing}>
                   <Loader2 className="size-4 animate-spin" />
                   Cancel

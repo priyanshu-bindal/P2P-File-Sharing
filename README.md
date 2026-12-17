@@ -19,12 +19,18 @@ You can connect several devices. Files and text you send go to all peers connect
 
 ```mermaid
 flowchart LR
-    A[Browser A] <-->|Signaling| S[PeerJS Cloud]
+    A[Browser A] <-->|Signaling| S[SixDrop signaling]
     B[Browser B] <-->|Signaling| S
     A <-->|Files and text over WebRTC| B
 ```
 
-PeerJS Cloud helps browsers find each other and establish a WebRTC connection. Files and text travel over encrypted WebRTC data channels. Files are sent in chunks and reassembled in the receiving browser’s memory, so large transfers depend on available memory.
+SixDrop checks the six-digit code on its signaling socket before creating a WebRTC connection. Files and text travel over encrypted WebRTC data channels. Files are sent in chunks and reassembled in the receiving browser’s memory, so large transfers depend on available memory.
+
+### Deploying signaling
+
+Run `npm ci` and `npm run signal` on one persistent Node host with WebSocket support. It listens on `PORT` (default 9000). Terminate TLS at a reverse proxy and forward WebSocket upgrades for `/signal/peerjs`, including the query string. Avoid logging query strings. Set `VITE_SIGNAL_URL` to the public HTTPS origin of that host before building the frontend, or proxy that path on the frontend origin. A static Vercel deployment alone cannot run this service. Both devices need this release and the same signaling host.
+
+The server limits each socket source IP to 30 checks and 60 registrations per minute. Behind a proxy, enable `TRUST_SIGNAL_PROXY=true` only if the origin accepts traffic solely from that proxy and it overwrites `X-Real-IP` with the client address. Live sessions, request limits and five-minute records of retired and disconnected codes exist in memory on one process. Restarting it clears those records. The client waits up to 4.5 seconds for validation and 16 seconds for initial negotiation.
 
 PeerJS exchanges SDP offers, answers and ICE candidates over secure signaling. SixDrop uses the ICE servers supplied by PeerJS by default. When direct routes are blocked, pairing requires a reachable TURN relay. The relay forwards encrypted WebRTC traffic.
 
@@ -59,7 +65,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite in two browser tabs to try a transfer locally. Pairing still uses the hosted PeerJS signaling service.
+Open the URL printed by Vite in two browser tabs to try a transfer locally. Development and preview servers include local signaling by default.
 
 | Command | Purpose |
 | --- | --- |

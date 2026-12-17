@@ -1,9 +1,10 @@
+import { checkPeer, messages as pairingMessages, pairingCode } from '../lib/pairing';
 import { monitor, backoff, diagnose } from '../lib/link';
 import { streamFile, recipient, checksum } from '../lib/stream';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PeerModule from 'peerjs';
 import { configureRelay } from '../lib/iceServers';
-import { generateShortCode, sanitizeCode, isShareCode } from '../utils/formatters';
+import { generateShortCode, isShareCode } from '../utils/formatters';
 
 // Handle both default and named export interop across bundlers
 const Peer = PeerModule.Peer || PeerModule.default || PeerModule;
@@ -110,6 +111,9 @@ export function usePeer() {
     });
   }, []);
   const [pendingCodes, setPendingCodes] = useState([]);
+  const request = useRef(null);
+  const [checking, setChecking] = useState('');
+  const [pairError, setPairError] = useState('');
   const isReadyRef = useRef(false);
   const myCodeRef = useRef(myCode);
   const cancelledTransfersRef = useRef(new Set());
@@ -265,7 +269,12 @@ export function usePeer() {
     const code = extractCode(conn.peer);
     if (connectionsRef.current.get(code) !== conn) return;
     connectionsRef.current.delete(code);
+    clearTimeout(conn.pairDeadline);
+    if (!conn.verified && peerRef.current?.open) {
+      peerRef.current.socket.send({ type: 'CANCEL', dst: conn.peer, payload: { connectionId: conn.connectionId } });
+    }
     for (const links of pendingDeliveryAcksRef.current.values()) links.get(code)?.wake();
+    conn.validation?.abort();
     conn.watch?.stop();
     publish(code);
     conn.close();
@@ -295,24 +304,44 @@ export function usePeer() {
       conn.remoteSession = existing?.remoteSession;
       conn.paused = true;
       connectionsRef.current.set(remoteCode, conn);
+      clearTimeout(existing?.pairDeadline);
+      existing?.validation?.abort();
       existing?.watch?.stop();
       existing?.close();
       syncConnectedPeers();
       const active = () => connectionsRef.current.get(remoteCode) === conn;
-      const replace = () => {
+      function failInitial() {
+        if (!active() || conn.verified) return;
+        if (outbound) setPairError(pairingMessages.network);
+        removeConnection(conn);
+      }
+      if (!conn.remoteSession) conn.pairDeadline = setTimeout(failInitial, 16000);
+      const replace = async () => {
         if (!active()) return;
         refreshRelay.current?.();
         const peer = peerRef.current;
         conn.attempt++;
         try {
           if (peer?.open) {
+            const validation = new AbortController();
+            conn.validation = validation;
+            const result = await checkPeer(peer, conn.peer, validation.signal);
+            if (!active() || validation.signal.aborted || !conn.paused) return;
+            if (result.status !== 'active') {
+              if (['invalid', 'expired', 'limited'].includes(result.status)) {
+                conn.attempt = 5;
+                setPairError(pairingMessages[result.status]);
+              }
+              conn.watch.fail(result.status === 'offline' ? 'peer' : 'signaling');
+              return;
+            }
             const options = peer.options.config;
             const relay = options?.iceServers?.some(server => /turns?:/.test(String(server.urls)));
             // PeerJS constructs the RTCPeerConnection synchronously.
             if (relay && conn.attempt === 2) peer.options.config = { ...options, iceTransportPolicy: 'relay' };
             let next;
             try {
-              next = peer.connect(conn.peer, { reliable: true, metadata: { resume: !!conn.remoteSession } });
+              next = peer.connect(conn.peer, { connectionId: result.connectionId, reliable: true, metadata: { resume: !!conn.remoteSession } });
             } finally { peer.options.config = options; }
             if (next) return attach(next, true, conn.attempt);
           }
@@ -331,6 +360,10 @@ export function usePeer() {
         config: () => peerRef.current?.options.config,
         change(state, reason) {
           if (!active()) return;
+          if (state === 'Reconnecting' && !conn.remoteSession) {
+            queueMicrotask(failInitial);
+            return;
+          }
           if (state !== 'Connected' || !conn.announced) {
             for (const links of pendingDeliveryAcksRef.current.values()) links.get(remoteCode)?.wake();
           }
@@ -352,6 +385,8 @@ export function usePeer() {
             return;
           }
           conn.remoteSession = data.session;
+          clearTimeout(conn.pairDeadline);
+          setPairError('');
           conn.watch.verified();
           return;
         }
@@ -584,53 +619,63 @@ export function usePeer() {
     [extractCode, rememberText, removeConnection, scheduleProgressUpdate, syncConnectedPeers, updateTransfer, publish, session]
   );
 
-  const connectToPeer = useCallback((code) => {
-    const target = sanitizeCode(code);
-    if (!isShareCode(target)) {
-      setError('Enter the 6-digit share code.');
-      return;
-    }
-    if (target === myCodeRef.current) {
-      setError("Can't connect to your own code.");
-      return;
-    }
+  const stopChecking = useCallback(() => {
+    request.current?.abort();
+    request.current = null;
+    setChecking('');
+  }, []);
+
+  const connectToPeer = useCallback(async code => {
+    const target = pairingCode(code);
+    if (request.current) return;
+    setPairError('');
+    if (!isShareCode(target)) return setPairError(pairingMessages.invalid);
+    if (target === myCodeRef.current) return setPairError(pairingMessages.own);
     const existing = connectionsRef.current.get(target);
     if (existing) {
       if (existing.exhausted) existing.retry();
-      else if (existing.open) setError(`Already connected to ${target}.`);
+      else setPairError(pairingMessages.occupied);
       return;
     }
     const peer = peerRef.current;
-    if (!peer?.open || !isReadyRef.current) {
-      setError('Waiting for the signaling service. Try again when ready.');
-      return;
-    }
-    setError(null);
+    if (!peer?.open || !navigator.onLine) return setPairError(pairingMessages.network);
+    const controller = new AbortController();
+    request.current = controller;
+    setChecking(target);
     try {
-      const conn = peer.connect(PEER_PREFIX + target, { reliable: true });
-      if (!conn) throw new Error('Signaling is unavailable.');
+      const result = await checkPeer(peer, PEER_PREFIX + target, controller.signal);
+      if (request.current !== controller || peer !== peerRef.current) return;
+      if (result.status !== 'active') return setPairError(pairingMessages[result.status] || pairingMessages.network);
+      if (connectionsRef.current.has(target)) return;
+      if (!peer.open || !navigator.onLine) return setPairError(pairingMessages.network);
+      const conn = peer.connect(PEER_PREFIX + target, { connectionId: result.connectionId, reliable: true });
+      if (!conn) throw Error();
       setupConnection(conn, true);
-    } catch (err) {
-      setError(`Could not connect to ${target}: ${err.message}`);
-      syncConnectedPeers();
+    } catch {
+      if (request.current === controller) setPairError(pairingMessages.network);
+    } finally {
+      if (request.current === controller) stopChecking();
     }
-  }, [setupConnection, syncConnectedPeers]);
+  }, [setupConnection, stopChecking]);
 
   const disconnectPeer = useCallback((code) => {
+    if (request.current) stopChecking();
     const conn = connectionsRef.current.get(code);
     if (conn) {
       sendPacket(conn, { type: 'leave' });
       removeConnection(conn);
     }
-  }, [removeConnection]);
+  }, [removeConnection, stopChecking]);
 
   const disconnect = useCallback(() => {
+    stopChecking();
+    setPairError('');
     connectionsRef.current.forEach((_, code) => disconnectPeer(code));
     for (const { id } of sendQueueRef.current.splice(0)) {
       updateTransfer(id, { status: 'cancelled', speed: 0, error: 'Disconnected before sending' });
     }
     setConnectionStatus('disconnected');
-  }, [disconnectPeer, updateTransfer]);
+  }, [disconnectPeer, stopChecking, updateTransfer]);
 
   // Cancel a transfer
   const cancelTransfer = useCallback((transferId) => {
@@ -810,11 +855,28 @@ export function usePeer() {
       }, PAIR_TIMEOUT_MS);
     }
 
+    function abortInitial() {
+      if (request.current) {
+        stopChecking();
+        setPairError(pairingMessages.network);
+      }
+      connections.forEach(conn => {
+        if (conn.remoteSession) return;
+        removeConnection(conn);
+        setPairError(pairingMessages.network);
+      });
+    }
+
     function startPeer() {
       if (lifetime.signal.aborted) return;
       try {
+        const endpoint = new URL(import.meta.env.VITE_SIGNAL_URL || window.location.origin);
+        const secure = ['https:', 'wss:'].includes(endpoint.protocol);
         peer = new Peer(PEER_PREFIX + myCode, {
-          secure: true,
+          host: endpoint.hostname,
+          port: Number(endpoint.port || (secure ? 443 : 80)),
+          path: '/signal/',
+          secure,
           debug: 0,
           ...(relayConfig && { config: relayConfig }),
         });
@@ -840,6 +902,11 @@ export function usePeer() {
           window.history.replaceState(window.history.state, '', url);
         }
       });
+      peer.socket.on('message', packet => {
+        if (packet.type !== 'CANCELLED' || lifetime.signal.aborted) return;
+        const conn = connections.get(packet.src?.slice(PEER_PREFIX.length));
+        if (conn && !conn.verified && conn.connectionId === packet.request) removeConnection(conn);
+      });
       peer.on('connection', setupConnection);
       peer.on('error', (err) => {
         if (['browser-incompatible', 'invalid-id', 'invalid-key', 'ssl-unavailable'].includes(err.type)) {
@@ -848,12 +915,6 @@ export function usePeer() {
           setError(err.message);
         } else if (err.type === 'unavailable-id') {
           setMyCode(generateShortCode());
-        } else if (err.type === 'peer-unavailable') {
-          // PeerJS reports an expired offer on Peer, with the target ID in the message.
-          const code = err.message.match(/p2p-drop-(\d{6})$/)?.[1];
-          const conn = connectionsRef.current.get(code);
-          if (conn && !conn.open) conn.watch.fail('peer');
-          else if (!code) setError(err.message);
         } else {
           diagnose('signaling');
         }
@@ -861,6 +922,7 @@ export function usePeer() {
       peer.on('disconnected', () => {
         clearTimeout(signalingTimer);
         ready(false);
+        abortInitial();
         if (fatal) return;
         diagnose('signaling');
         scheduleRetry();
@@ -888,7 +950,7 @@ export function usePeer() {
     };
     retrySignal.current = () => { attempts = 0; scheduleRetry(); };
     const network = () => {
-      if (!navigator.onLine) setSignalState('Offline');
+      if (!navigator.onLine) { abortInitial(); setSignalState('Offline'); }
       else if (peer?.open) setSignalState('');
       else resume();
     };
@@ -898,6 +960,7 @@ export function usePeer() {
     document.addEventListener('visibilitychange', resume);
     return () => {
       lifetime.abort();
+      stopChecking();
       clearTimeout(reconnectTimer);
       clearTimeout(signalingTimer);
       retrySignal.current = null;
@@ -909,7 +972,7 @@ export function usePeer() {
       connections.forEach((conn) => removeConnection(conn));
       peer?.destroy();
     };
-  }, [myCode, connectToPeer, setupConnection, removeConnection]);
+  }, [myCode, connectToPeer, setupConnection, removeConnection, stopChecking]);
 
   // Clean up Object URLs, pending progress flush, and slice worker when hook unmounts
   useEffect(() => {
@@ -1034,6 +1097,7 @@ export function usePeer() {
   const regenerateCode = useCallback(() => {
     clearError();
     disconnect();
+    if (peerRef.current?.open) peerRef.current.socket.send({ type: 'RETIRE' });
     const freshCode = generateShortCode();
     setMyCode(freshCode);
   }, [clearError, disconnect]);
@@ -1058,10 +1122,11 @@ export function usePeer() {
     } : null,
     myCode,
     isReady,
-    connectionStatus,
+    connectionStatus: checking && !connectedPeers.length ? 'connecting' : connectionStatus,
     connectedPeers,
     connectedPeerCode: connectedPeers.length > 1 ? `${connectedPeers.length} devices` : connectedPeers[0] || null,
-    pendingCodes,
+    pendingCodes: checking ? [...new Set([...pendingCodes, checking])] : pendingCodes,
+    pairError, checking, clearPairError: () => setPairError(''),
     error,
     clearError,
     shareableUrl,

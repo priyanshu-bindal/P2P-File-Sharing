@@ -28,7 +28,7 @@ export default function App() {
     isReady,
     connectionStatus, notice, reconnect,
     connectedPeers = [],
-    pendingCodes,
+    pendingCodes, pairError, checking, clearPairError,
     error,
     clearError,
     shareableUrl,
@@ -212,7 +212,8 @@ export default function App() {
       <Navbar
         staticMascot={isMobileLayout}
         isReady={isReady}
-        connectionStatus={connectionStatus}
+        connectionStatus={pendingCodes.length ? 'connecting' : connectionStatus}
+        checking={checking}
         connectedPeers={connectedPeers}
         copiedInvite={copiedInvite}
         onCopyInvite={handleCopyInvite}
@@ -284,6 +285,9 @@ export default function App() {
           isReady={isReady}
           connectedPeers={connectedPeers}
           pendingCodes={pendingCodes}
+          pairError={pairError}
+          checking={checking}
+          clearPairError={clearPairError}
           shareableUrl={shareableUrl}
           isQrOpen={showQr}
           onToggleQr={handleToggleQr}
